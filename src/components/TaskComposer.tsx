@@ -1,14 +1,34 @@
-import { useState, type ClipboardEvent, type FormEvent } from 'react';
+import { useState, type ClipboardEvent, type FormEvent, type RefObject } from 'react';
+import type { SectionItem } from '../crdt/listDoc';
 import { parsePastedTasks, type ParsedTaskInput } from '../crdt/parseTaskList';
 
 export interface TaskComposerProps {
+  sections?: SectionItem[];
+  activeSectionId?: string | null;
+  onSelectSection?: (sectionId: string | null) => void;
+  onAddSection?: (title: string) => SectionItem | null;
   onAddTask: (title: string) => void;
   onAddTasks?: (tasks: ParsedTaskInput[]) => void;
+  inputRef?: RefObject<HTMLInputElement | null>;
 }
 
-export function TaskComposer({ onAddTask, onAddTasks }: TaskComposerProps) {
+export function TaskComposer({
+  sections = [],
+  activeSectionId = null,
+  onSelectSection,
+  onAddSection,
+  onAddTask,
+  onAddTasks,
+  inputRef,
+}: TaskComposerProps) {
   const [value, setValue] = useState('');
   const [announcement, setAnnouncement] = useState('');
+  const [creatingSection, setCreatingSection] = useState(false);
+  const [newSectionTitle, setNewSectionTitle] = useState('');
+
+  const activeSection = activeSectionId
+    ? sections.find((s) => s.id === activeSectionId) ?? null
+    : null;
 
   const handleSubmit = (e: FormEvent) => {
     e.preventDefault();
@@ -17,6 +37,19 @@ export function TaskComposer({ onAddTask, onAddTasks }: TaskComposerProps) {
     onAddTask(trimmed);
     setValue('');
     setAnnouncement('');
+  };
+
+  const handleCreateSection = (e: FormEvent) => {
+    e.preventDefault();
+    const trimmed = newSectionTitle.trim();
+    if (!trimmed || !onAddSection) return;
+    const created = onAddSection(trimmed);
+    setNewSectionTitle('');
+    setCreatingSection(false);
+    if (created) {
+      onSelectSection?.(created.id);
+    }
+    inputRef?.current?.focus();
   };
 
   const handlePaste = (e: ClipboardEvent<HTMLInputElement>) => {
@@ -45,36 +78,110 @@ export function TaskComposer({ onAddTask, onAddTasks }: TaskComposerProps) {
   };
 
   return (
-    <form className="composer" onSubmit={handleSubmit}>
-      <label htmlFor="new-task-input" className="sr-only">
-        Add an item
-      </label>
-      <input
-        id="new-task-input"
-        type="text"
-        className="composer-input"
-        placeholder="Add an item…"
-        value={value}
-        onChange={(e) => {
-          setValue(e.target.value);
-          if (announcement) setAnnouncement('');
-        }}
-        onPaste={handlePaste}
-        autoComplete="off"
-        autoCapitalize="sentences"
-        enterKeyHint="done"
-      />
-      <button
-        type="submit"
-        className="composer-submit"
-        disabled={value.trim().length === 0}
-        aria-label="Add item"
-      >
-        +
-      </button>
-      <span className="sr-only" role="status" aria-live="polite">
-        {announcement}
-      </span>
-    </form>
+    <div className="composer-wrap">
+      {sections.length > 0 && (
+        creatingSection ? (
+          <form className="section-create-form" onSubmit={handleCreateSection}>
+            <label htmlFor="composer-new-section" className="sr-only">
+              Section name
+            </label>
+            <input
+              id="composer-new-section"
+              type="text"
+              className="field-input"
+              placeholder="Section name…"
+              value={newSectionTitle}
+              onChange={(e) => setNewSectionTitle(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Escape') {
+                  setCreatingSection(false);
+                  setNewSectionTitle('');
+                }
+              }}
+              autoFocus
+              maxLength={40}
+              enterKeyHint="done"
+            />
+            <button
+              type="submit"
+              className="btn-secondary btn-inline"
+              disabled={newSectionTitle.trim().length === 0}
+            >
+              Add
+            </button>
+            <button
+              type="button"
+              className="section-action-btn"
+              aria-label="Cancel new section"
+              onClick={() => {
+                setCreatingSection(false);
+                setNewSectionTitle('');
+              }}
+            >
+              ×
+            </button>
+          </form>
+        ) : (
+          <div className="composer-sections" role="group" aria-label="Target section">
+            {sections.map((section) => {
+              const isSelected = activeSectionId === section.id;
+              return (
+                <button
+                  key={section.id}
+                  type="button"
+                  className={`section-pill${isSelected ? ' section-pill--active' : ''}`}
+                  aria-pressed={isSelected}
+                  onClick={() => onSelectSection?.(isSelected ? null : section.id)}
+                >
+                  {section.title}
+                </button>
+              );
+            })}
+            {onAddSection && (
+              <button
+                type="button"
+                className="section-pill section-pill--add"
+                onClick={() => setCreatingSection(true)}
+              >
+                + Section
+              </button>
+            )}
+          </div>
+        )
+      )}
+
+      <form className="composer" onSubmit={handleSubmit}>
+        <label htmlFor="new-task-input" className="sr-only">
+          Add an item
+        </label>
+        <input
+          ref={inputRef}
+          id="new-task-input"
+          type="text"
+          className="composer-input"
+          placeholder={activeSection ? `Add to ${activeSection.title}…` : 'Add an item…'}
+          value={value}
+          onChange={(e) => {
+            setValue(e.target.value);
+            if (announcement) setAnnouncement('');
+          }}
+          onPaste={handlePaste}
+          autoComplete="off"
+          autoCapitalize="sentences"
+          enterKeyHint="done"
+        />
+        <button
+          type="submit"
+          className="composer-submit"
+          disabled={value.trim().length === 0}
+          aria-label="Add item"
+        >
+          +
+        </button>
+        <span className="sr-only" role="status" aria-live="polite">
+          {announcement}
+        </span>
+      </form>
+    </div>
   );
 }

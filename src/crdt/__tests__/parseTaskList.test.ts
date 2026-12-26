@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { parsePastedTasks } from '../parseTaskList';
+import { parseInlineSectionPrefix, parsePastedTasks } from '../parseTaskList';
 
 describe('parsePastedTasks', () => {
   it('parses markdown, unicode, dash, and numbered bullet lists', () => {
@@ -123,5 +123,59 @@ describe('parsePastedTasks', () => {
       hadBullet: false,
       items: [],
     });
+  });
+
+  it('parses structured pasted lists with colon, markdown, and bold section headings', () => {
+    const input = [
+      'Produce:',
+      '- Spinach',
+      '- Carrots',
+      '## Meat',
+      '- [x] Ribeye',
+      '**Dairy:**',
+      '- Oat milk',
+      'Trailing heading:',
+    ].join('\n');
+
+    expect(parsePastedTasks(input)).toEqual({
+      isBulk: true,
+      hadBullet: true,
+      items: [
+        { title: 'Spinach', completed: false, sectionTitle: 'Produce' },
+        { title: 'Carrots', completed: false, sectionTitle: 'Produce' },
+        { title: 'Ribeye', completed: true, sectionTitle: 'Meat' },
+        { title: 'Oat milk', completed: false, sectionTitle: 'Dairy' },
+        { title: 'Trailing heading:', completed: false, sectionTitle: 'Dairy' },
+      ],
+    });
+
+    // URL with colon is never treated as a heading
+    expect(parsePastedTasks('https://example.com:\n- Read article')).toEqual({
+      isBulk: true,
+      hadBullet: true,
+      items: [
+        { title: 'https://example.com:', completed: false },
+        { title: 'Read article', completed: false },
+      ],
+    });
+  });
+});
+
+describe('parseInlineSectionPrefix', () => {
+  it('extracts valid section prefixes and ignores schemes, times, and long phrases', () => {
+    expect(parseInlineSectionPrefix('Meat: Chicken thighs')).toEqual({
+      sectionTitle: 'Meat',
+      title: 'Chicken thighs',
+    });
+    expect(parseInlineSectionPrefix('Fresh Produce: Baby spinach')).toEqual({
+      sectionTitle: 'Fresh Produce',
+      title: 'Baby spinach',
+    });
+    expect(parseInlineSectionPrefix('https://example.com')).toBeNull();
+    expect(parseInlineSectionPrefix('http: something')).toBeNull();
+    expect(parseInlineSectionPrefix('10:30 meeting')).toBeNull();
+    expect(parseInlineSectionPrefix('10: 30 meeting')).toBeNull();
+    expect(parseInlineSectionPrefix('One two three four: item')).toBeNull();
+    expect(parseInlineSectionPrefix('Plain item')).toBeNull();
   });
 });

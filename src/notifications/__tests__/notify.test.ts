@@ -5,11 +5,13 @@ import { describeRemoteChanges, showAppNotification } from '../notify';
 
 const baseSnapshot: ListSnapshot = {
   title: 'Groceries',
+  sections: [],
   tasks: [
     {
       id: 't1',
       title: 'Oat milk',
       completed: false,
+      sectionId: null,
       createdAt: 1000,
       updatedAt: 1000,
     },
@@ -82,7 +84,7 @@ describe('describeRemoteChanges', () => {
       ...baseSnapshot,
       tasks: [
         ...baseSnapshot.tasks,
-        { id: 't2', title: 'Coffee beans', completed: false, createdAt: 2000, updatedAt: 2000 },
+        { id: 't2', title: 'Coffee beans', completed: false, sectionId: null, createdAt: 2000, updatedAt: 2000 },
       ],
     };
     expect(describeRemoteChanges(baseSnapshot, added, 'dev-self', 'list-1')).toEqual({
@@ -103,9 +105,10 @@ describe('describeRemoteChanges', () => {
 
     const batched: ListSnapshot = {
       title: 'Groceries',
+      sections: [],
       tasks: [
         { ...baseSnapshot.tasks[0], completed: true, updatedAt: 2000 },
-        { id: 't2', title: 'Coffee beans', completed: false, createdAt: 2000, updatedAt: 2000 },
+        { id: 't2', title: 'Coffee beans', completed: false, sectionId: null, createdAt: 2000, updatedAt: 2000 },
       ],
       comments: [
         {

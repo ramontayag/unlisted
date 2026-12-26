@@ -2,10 +2,18 @@ import * as Y from 'yjs';
 import { deriveHandleFromId } from '../storage/handles';
 import type { ParsedTaskInput } from './parseTaskList';
 
+export interface SectionItem {
+  id: string;
+  title: string;
+  order: number;
+  createdAt: number;
+}
+
 export interface TaskItem {
   id: string;
   title: string;
   completed: boolean;
+  sectionId: string | null;
   createdAt: number;
   updatedAt: number;
 }
@@ -21,6 +29,7 @@ export interface CommentItem {
 
 export interface ListSnapshot {
   title: string;
+  sections: SectionItem[];
   tasks: TaskItem[];
   comments: CommentItem[];
 }
@@ -42,6 +51,7 @@ function readNumber(value: unknown, fallback: number): number {
 export class ListDoc {
   readonly doc: Y.Doc;
   readonly meta: Y.Map<unknown>;
+  readonly sections: Y.Map<Y.Map<unknown>>;
   readonly tasks: Y.Map<Y.Map<unknown>>;
   readonly comments: Y.Map<Y.Map<unknown>>;
   readonly authors: Y.Map<unknown>;
@@ -49,6 +59,7 @@ export class ListDoc {
   constructor(doc?: Y.Doc) {
     this.doc = doc ?? new Y.Doc();
     this.meta = this.doc.getMap<unknown>('meta');
+    this.sections = this.doc.getMap<Y.Map<unknown>>('sections');
     this.tasks = this.doc.getMap<Y.Map<unknown>>('tasks');
     this.comments = this.doc.getMap<Y.Map<unknown>>('comments');
     this.authors = this.doc.getMap<unknown>('authors');
@@ -70,13 +81,135 @@ export class ListDoc {
     }, null);
   }
 
-  addTask(title: string, id?: string): TaskItem {
+  getSections(): SectionItem[] {
+    const items: SectionItem[] = [];
+    this.sections.forEach((sectionMap, id) => {
+      const title = readString(sectionMap.get('title'), '').trim();
+      if (!title) return;
+      items.push({
+        id,
+        title,
+        order: readNumber(sectionMap.get('order'), 0),
+        createdAt: readNumber(sectionMap.get('createdAt'), 0),
+      });
+    });
+
+    items.sort((a, b) => {
+      if (a.order !== b.order) return a.order - b.order;
+      if (a.createdAt !== b.createdAt) return a.createdAt - b.createdAt;
+      return a.id.localeCompare(b.id);
+    });
+
+    return items;
+  }
+
+  findSectionByTitle(title: string): SectionItem | undefined {
+    const needle = title.trim().toLowerCase();
+    if (!needle) return undefined;
+    return this.getSections().find((s) => s.title.toLowerCase() === needle);
+  }
+
+  addSection(title: string, id?: string): SectionItem | null {
+    const trimmed = title.trim();
+    if (!trimmed) return null;
+
+    let maxOrder = 0;
+    this.sections.forEach((sectionMap) => {
+      const order = readNumber(sectionMap.get('order'), 0);
+      if (order > maxOrder) maxOrder = order;
+    });
+
+    const sectionId = id ?? crypto.randomUUID();
+    const section: SectionItem = {
+      id: sectionId,
+      title: trimmed,
+      order: maxOrder + 1000,
+      createdAt: Date.now(),
+    };
+
+    this.doc.transact(() => {
+      const sectionMap = new Y.Map<unknown>();
+      sectionMap.set('title', section.title);
+      sectionMap.set('order', section.order);
+      sectionMap.set('createdAt', section.createdAt);
+      this.sections.set(sectionId, sectionMap);
+    }, null);
+
+    return section;
+  }
+
+  renameSection(id: string, title: string): boolean {
+    const trimmed = title.trim();
+    const sectionMap = this.sections.get(id);
+    if (!sectionMap || !trimmed) return false;
+    this.doc.transact(() => {
+      sectionMap.set('title', trimmed);
+    }, null);
+    return true;
+  }
+
+  moveSection(id: string, direction: 'up' | 'down'): boolean {
+    const ordered = this.getSections();
+    const index = ordered.findIndex((s) => s.id === id);
+    if (index === -1) return false;
+    const targetIndex = direction === 'up' ? index - 1 : index + 1;
+    if (targetIndex < 0 || targetIndex >= ordered.length) return false;
+
+    const moving = ordered[index];
+    const withoutMoving = ordered.filter((s) => s.id !== id);
+    withoutMoving.splice(targetIndex, 0, moving);
+
+    const prev = withoutMoving[targetIndex - 1];
+    const next = withoutMoving[targetIndex + 1];
+
+    this.doc.transact(() => {
+      if (!prev && next) {
+        this.sections.get(id)?.set('order', next.order - 1000);
+      } else if (prev && !next) {
+        this.sections.get(id)?.set('order', prev.order + 1000);
+      } else if (prev && next) {
+        if (next.order - prev.order > 0.001) {
+          this.sections.get(id)?.set('order', (prev.order + next.order) / 2);
+        } else {
+          withoutMoving.forEach((s, i) => {
+            this.sections.get(s.id)?.set('order', (i + 1) * 1000);
+          });
+        }
+      }
+    }, null);
+
+    return true;
+  }
+
+  deleteSection(id: string): boolean {
+    if (!this.sections.has(id)) return false;
+    this.doc.transact(() => {
+      this.sections.delete(id);
+      this.tasks.forEach((taskMap) => {
+        if (taskMap.get('sectionId') === id) {
+          taskMap.set('sectionId', null);
+        }
+      });
+    }, null);
+    return true;
+  }
+
+  addTask(
+    title: string,
+    id?: string,
+    options?: { sectionId?: string | null; completed?: boolean },
+  ): TaskItem {
     const taskId = id ?? crypto.randomUUID();
     const now = Date.now();
+    const sectionId =
+      options?.sectionId && this.sections.has(options.sectionId)
+        ? options.sectionId
+        : null;
     const task: TaskItem = {
       id: taskId,
       title,
-      completed: false,
+      completed: Boolean(options?.completed),
+      sectionId,
       createdAt: now,
       updatedAt: now,
     };
@@ -85,6 +218,7 @@ export class ListDoc {
       const taskMap = new Y.Map<unknown>();
       taskMap.set('title', task.title);
       taskMap.set('completed', task.completed);
+      taskMap.set('sectionId', task.sectionId);
       taskMap.set('createdAt', task.createdAt);
       taskMap.set('updatedAt', task.updatedAt);
       this.tasks.set(taskId, taskMap);
@@ -93,12 +227,17 @@ export class ListDoc {
     return task;
   }
 
-  addTasks(inputs: ReadonlyArray<ParsedTaskInput & { id?: string }>): TaskItem[] {
+  addTasks(
+    inputs: ReadonlyArray<ParsedTaskInput & { id?: string }>,
+    options?: { defaultSectionId?: string | null },
+  ): TaskItem[] {
     const cleaned = inputs
       .map((item) => ({
         id: item.id,
         title: item.title.trim(),
         completed: Boolean(item.completed),
+        sectionId: item.sectionId ?? null,
+        sectionTitle: item.sectionTitle?.trim() || '',
       }))
       .filter((item) => item.title.length > 0);
 
@@ -112,23 +251,63 @@ export class ListDoc {
       if (updated > maxTimestamp) maxTimestamp = updated;
     });
 
+    const sectionTitleToId = new Map<string, string>();
+    let maxSectionOrder = 0;
+    this.sections.forEach((sectionMap, id) => {
+      const title = readString(sectionMap.get('title'), '').trim();
+      if (title) {
+        sectionTitleToId.set(title.toLowerCase(), id);
+      }
+      const order = readNumber(sectionMap.get('order'), 0);
+      if (order > maxSectionOrder) maxSectionOrder = order;
+    });
+
+    let nextSectionOrder = maxSectionOrder + 1000;
     const baseNow = Math.max(Date.now(), maxTimestamp + cleaned.length);
     const created: TaskItem[] = [];
 
     this.doc.transact(() => {
       cleaned.forEach((item, index) => {
+        let resolvedSectionId: string | null = null;
+        if (item.sectionTitle) {
+          const key = item.sectionTitle.toLowerCase();
+          const existingId = sectionTitleToId.get(key);
+          if (existingId) {
+            resolvedSectionId = existingId;
+          } else {
+            const newSectionId = crypto.randomUUID();
+            const sectionMap = new Y.Map<unknown>();
+            sectionMap.set('title', item.sectionTitle);
+            sectionMap.set('order', nextSectionOrder);
+            sectionMap.set('createdAt', baseNow);
+            this.sections.set(newSectionId, sectionMap);
+            sectionTitleToId.set(key, newSectionId);
+            nextSectionOrder += 1000;
+            resolvedSectionId = newSectionId;
+          }
+        } else if (item.sectionId && this.sections.has(item.sectionId)) {
+          resolvedSectionId = item.sectionId;
+        } else if (
+          options?.defaultSectionId &&
+          this.sections.has(options.defaultSectionId)
+        ) {
+          resolvedSectionId = options.defaultSectionId;
+        }
+
         const taskId = item.id ?? crypto.randomUUID();
         const ts = baseNow - index;
         const task: TaskItem = {
           id: taskId,
           title: item.title,
           completed: item.completed,
+          sectionId: resolvedSectionId,
           createdAt: ts,
           updatedAt: ts,
         };
         const taskMap = new Y.Map<unknown>();
         taskMap.set('title', task.title);
         taskMap.set('completed', task.completed);
+        taskMap.set('sectionId', task.sectionId);
         taskMap.set('createdAt', task.createdAt);
         taskMap.set('updatedAt', task.updatedAt);
         this.tasks.set(taskId, taskMap);
@@ -137,6 +316,17 @@ export class ListDoc {
     }, null);
 
     return created;
+  }
+
+  setTaskSection(id: string, sectionId: string | null): boolean {
+    const taskMap = this.tasks.get(id);
+    if (!taskMap) return false;
+    if (sectionId !== null && !this.sections.has(sectionId)) return false;
+    this.doc.transact(() => {
+      taskMap.set('sectionId', sectionId);
+      taskMap.set('updatedAt', Date.now());
+    }, null);
+    return true;
   }
 
   renameTask(id: string, title: string): boolean {
@@ -317,10 +507,16 @@ export class ListDoc {
   getTasks(): TaskItem[] {
     const items: TaskItem[] = [];
     this.tasks.forEach((taskMap, id) => {
+      const rawSectionId = taskMap.get('sectionId');
+      const sectionId =
+        typeof rawSectionId === 'string' && this.sections.has(rawSectionId)
+          ? rawSectionId
+          : null;
       items.push({
         id,
         title: readString(taskMap.get('title'), ''),
         completed: readBoolean(taskMap.get('completed'), false),
+        sectionId,
         createdAt: readNumber(taskMap.get('createdAt'), 0),
         updatedAt: readNumber(taskMap.get('updatedAt'), 0),
       });
@@ -344,6 +540,7 @@ export class ListDoc {
   getSnapshot(): ListSnapshot {
     return {
       title: this.getTitle(),
+      sections: this.getSections(),
       tasks: this.getTasks(),
       comments: this.getComments(),
     };

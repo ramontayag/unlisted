@@ -1,11 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
-import type { TaskItem } from '../crdt/listDoc';
+import type { SectionItem, TaskItem } from '../crdt/listDoc';
 
 export interface TaskRowProps {
   task: TaskItem;
   commentCount: number;
+  sections: SectionItem[];
   onToggle: (id: string) => void;
   onRename: (id: string, title: string) => void;
+  onSetSection: (id: string, sectionId: string | null) => void;
   onDelete: (id: string) => void;
   onOpenComments: (id: string) => void;
 }
@@ -13,13 +15,16 @@ export interface TaskRowProps {
 export function TaskRow({
   task,
   commentCount,
+  sections,
   onToggle,
   onRename,
+  onSetSection,
   onDelete,
   onOpenComments,
 }: TaskRowProps) {
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(task.title);
+  const rowRef = useRef<HTMLLIElement | null>(null);
   const inputRef = useRef<HTMLInputElement | null>(null);
 
   useEffect(() => {
@@ -47,7 +52,7 @@ export function TaskRow({
   };
 
   return (
-    <li className="task-row">
+    <li className="task-row" ref={rowRef}>
       <button
         type="button"
         className="task-check-btn"
@@ -71,23 +76,67 @@ export function TaskRow({
       </button>
 
       {editing ? (
-        <input
-          ref={inputRef}
-          type="text"
-          className="task-edit-input"
-          aria-label={`Edit "${task.title}"`}
-          value={draft}
-          onChange={(e) => setDraft(e.target.value)}
-          onBlur={commit}
-          onKeyDown={(e) => {
-            if (e.key === 'Enter') {
+        <div className="task-edit-wrap">
+          <input
+            ref={inputRef}
+            type="text"
+            className="task-edit-input"
+            aria-label={`Edit "${task.title}"`}
+            value={draft}
+            onChange={(e) => setDraft(e.target.value)}
+            onBlur={(e) => {
+              if (rowRef.current?.contains(e.relatedTarget as Node | null)) {
+                return;
+              }
               commit();
-            } else if (e.key === 'Escape') {
-              setDraft(task.title);
-              setEditing(false);
-            }
-          }}
-        />
+            }}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') {
+                commit();
+              } else if (e.key === 'Escape') {
+                setDraft(task.title);
+                setEditing(false);
+              }
+            }}
+          />
+          {sections.length > 0 && (
+            <div className="task-section-chips" role="group" aria-label={`Section for "${task.title}"`}>
+              <button
+                type="button"
+                className={`section-pill${task.sectionId === null ? ' section-pill--active' : ''}`}
+                aria-pressed={task.sectionId === null}
+                onClick={() => {
+                  const trimmed = draft.trim();
+                  if (trimmed.length > 0 && trimmed !== task.title) {
+                    onRename(task.id, trimmed);
+                  }
+                  onSetSection(task.id, null);
+                  setEditing(false);
+                }}
+              >
+                None
+              </button>
+              {sections.map((section) => (
+                <button
+                  key={section.id}
+                  type="button"
+                  className={`section-pill${task.sectionId === section.id ? ' section-pill--active' : ''}`}
+                  aria-pressed={task.sectionId === section.id}
+                  onClick={() => {
+                    const trimmed = draft.trim();
+                    if (trimmed.length > 0 && trimmed !== task.title) {
+                      onRename(task.id, trimmed);
+                    }
+                    onSetSection(task.id, section.id);
+                    setEditing(false);
+                  }}
+                >
+                  {section.title}
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
       ) : (
         <button
           type="button"

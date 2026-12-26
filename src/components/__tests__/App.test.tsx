@@ -369,4 +369,118 @@ describe('Unlisted App UI', () => {
     expect(await screen.findByText('Item A')).toBeTruthy();
     expect(screen.getByText('Item B')).toBeTruthy();
   });
+
+  it('supports creating sections, composer targeting, inline prefix, and headed paste', async () => {
+    render(<App />);
+    await waitFor(async () => {
+      expect(window.location.hash).toMatch(/^#[A-Za-z0-9_-]{43}$/);
+      expect(await getAllLists()).toHaveLength(1);
+    });
+
+    // Create first section via quiet "+ Add section" action
+    fireEvent.click(await screen.findByRole('button', { name: '+ Add section' }));
+    const secInput = await screen.findByLabelText('Section name');
+    fireEvent.change(secInput, { target: { value: 'Meat' } });
+    fireEvent.submit(secInput.closest('form')!);
+
+    expect(await screen.findByRole('region', { name: 'Meat' })).toBeTruthy();
+
+    // Target "Meat" from composer pill strip
+    const targetGroup = screen.getByRole('group', { name: 'Target section' });
+    fireEvent.click(targetGroup.querySelector('button')!);
+    const composer = screen.getByPlaceholderText('Add to Meat…');
+    fireEvent.change(composer, { target: { value: 'Chicken thighs' } });
+    fireEvent.submit(composer.closest('form')!);
+
+    const meatRegion = await screen.findByRole('region', { name: 'Meat' });
+    expect(meatRegion.textContent).toContain('Chicken thighs');
+
+    // Inline prefix auto-creates "Produce"
+    fireEvent.change(composer, { target: { value: 'Produce: Spinach' } });
+    fireEvent.submit(composer.closest('form')!);
+    const produceRegion = await screen.findByRole('region', { name: 'Produce' });
+    expect(produceRegion.textContent).toContain('Spinach');
+
+    // Headed paste reuses Meat and Produce
+    fireEvent.paste(composer, {
+      clipboardData: {
+        getData: (type: string) =>
+          type === 'text/plain'
+            ? 'produce:\n- Carrots\nmeat:\n- Ribeye'
+            : '',
+      },
+    });
+    await waitFor(() => {
+      expect(screen.getByRole('region', { name: 'Produce' }).textContent).toContain('Carrots');
+      expect(screen.getByRole('region', { name: 'Meat' }).textContent).toContain('Ribeye');
+    });
+  });
+
+  it('supports reassigning, collapsing, reordering, completing/unchecking, and deleting sections', async () => {
+    render(<App />);
+    await waitFor(async () => {
+      expect(window.location.hash).toMatch(/^#[A-Za-z0-9_-]{43}$/);
+      expect(await getAllLists()).toHaveLength(1);
+    });
+
+    const composer = screen.getByPlaceholderText('Add an item…');
+    fireEvent.paste(composer, {
+      clipboardData: {
+        getData: (type: string) =>
+          type === 'text/plain'
+            ? 'Meat:\n- Bacon\nProduce:\n- Broccoli'
+            : '',
+      },
+    });
+
+    expect(await screen.findByRole('region', { name: 'Meat' })).toBeTruthy();
+    expect(screen.getByRole('region', { name: 'Produce' })).toBeTruthy();
+
+    // Move Produce up above Meat
+    fireEvent.click(screen.getByLabelText('Manage section Produce'));
+    fireEvent.click(await screen.findByRole('button', { name: 'Move up' }));
+    await waitFor(() => {
+      const regions = screen
+        .getAllByRole('region')
+        .map((r) => r.getAttribute('aria-label'));
+      expect(regions.indexOf('Produce')).toBeLessThan(regions.indexOf('Meat'));
+    });
+
+    // Reassign Bacon from Meat -> Produce during inline edit
+    fireEvent.click(screen.getByText('Bacon'));
+    const editGroup = await screen.findByRole('group', { name: 'Section for "Bacon"' });
+    const produceChip = Array.from(editGroup.querySelectorAll('button')).find(
+      (b) => b.textContent === 'Produce',
+    )!;
+    fireEvent.click(produceChip);
+
+    await waitFor(() => {
+      expect(screen.getByRole('region', { name: 'Produce' }).textContent).toContain('Bacon');
+    });
+
+    // Collapse Produce hides its items
+    fireEvent.click(screen.getByRole('button', { name: /Produce \(2\)/i }));
+    expect(screen.queryByText('Broccoli')).toBeNull();
+    // Re-expand Produce
+    fireEvent.click(screen.getByRole('button', { name: /Produce \(2\)/i }));
+    expect(await screen.findByText('Broccoli')).toBeTruthy();
+
+    // Complete & uncheck Broccoli -> returns to Produce
+    fireEvent.click(screen.getByLabelText('Complete "Broccoli"'));
+    expect(await screen.findByText('Completed (1)')).toBeTruthy();
+    fireEvent.click(screen.getByLabelText('Mark "Broccoli" incomplete'));
+    await waitFor(() => {
+      expect(screen.getByRole('region', { name: 'Produce' }).textContent).toContain('Broccoli');
+    });
+
+    // Delete Produce preserves Bacon and Broccoli as ungrouped active items
+    // (manage bar stays open after Move up for quick repeated reorders)
+    fireEvent.click(await screen.findByRole('button', { name: 'Delete' }));
+    await waitFor(() => {
+      expect(screen.queryByRole('region', { name: 'Produce' })).toBeNull();
+      const activeRegion = screen.getByRole('region', { name: 'Active items' });
+      expect(activeRegion.textContent).toContain('Bacon');
+      expect(activeRegion.textContent).toContain('Broccoli');
+    });
+  });
 });

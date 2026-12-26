@@ -11,9 +11,13 @@ import {
   ListDoc,
   type CommentItem,
   type ListSnapshot,
+  type SectionItem,
   type TaskItem,
 } from '../crdt/listDoc';
-import type { ParsedTaskInput } from '../crdt/parseTaskList';
+import {
+  parseInlineSectionPrefix,
+  type ParsedTaskInput,
+} from '../crdt/parseTaskList';
 import {
   describeRemoteChanges,
   getNotificationPermission,
@@ -71,6 +75,7 @@ export function useUnlistedApp() {
   const [activeListId, setActiveListId] = useState<string | null>(null);
   const [activeSecret, setActiveSecret] = useState<string>('');
   const [title, setTitleState] = useState<string>(DEFAULT_LIST_TITLE);
+  const [sections, setSections] = useState<SectionItem[]>([]);
   const [tasks, setTasks] = useState<TaskItem[]>([]);
   const [comments, setComments] = useState<CommentItem[]>([]);
   const [lists, setLists] = useState<ListIndexEntry[]>([]);
@@ -179,6 +184,7 @@ export function useUnlistedApp() {
 
         prevSnapshotRef.current = snap;
         setTitleState(snap.title);
+        setSections(snap.sections);
         setTasks(snap.tasks);
         setComments(snap.comments);
         void updateListTitle(keys.listId, snap.title).then(() => {
@@ -209,6 +215,7 @@ export function useUnlistedApp() {
       setPeerCount(webrtc.getPeerCount());
       setRelayStatuses(nostr.getStatuses());
       setTitleState(listDoc.getTitle());
+      setSections(listDoc.getSections());
       setTasks(listDoc.getTasks());
       setComments(listDoc.getComments());
 
@@ -340,14 +347,48 @@ export function useUnlistedApp() {
     sessionRef.current?.listDoc.setTitle(nextTitle);
   }, []);
 
-  const addTask = useCallback((taskTitle: string) => {
+  const addTask = useCallback((taskTitle: string, sectionId?: string | null) => {
     const trimmed = taskTitle.trim();
     if (!trimmed) return;
-    sessionRef.current?.listDoc.addTask(trimmed);
+    const prefixed = parseInlineSectionPrefix(trimmed);
+    if (prefixed) {
+      sessionRef.current?.listDoc.addTasks([
+        { title: prefixed.title, sectionTitle: prefixed.sectionTitle },
+      ]);
+      return;
+    }
+    sessionRef.current?.listDoc.addTask(trimmed, undefined, {
+      sectionId: sectionId ?? null,
+    });
   }, []);
 
-  const addTasks = useCallback((items: ReadonlyArray<ParsedTaskInput>) => {
-    sessionRef.current?.listDoc.addTasks(items);
+  const addTasks = useCallback(
+    (items: ReadonlyArray<ParsedTaskInput>, defaultSectionId?: string | null) => {
+      sessionRef.current?.listDoc.addTasks(items, {
+        defaultSectionId: defaultSectionId ?? null,
+      });
+    },
+    [],
+  );
+
+  const addSection = useCallback((sectionTitle: string): SectionItem | null => {
+    return sessionRef.current?.listDoc.addSection(sectionTitle) ?? null;
+  }, []);
+
+  const renameSection = useCallback((id: string, nextTitle: string) => {
+    sessionRef.current?.listDoc.renameSection(id, nextTitle);
+  }, []);
+
+  const moveSection = useCallback((id: string, direction: 'up' | 'down') => {
+    sessionRef.current?.listDoc.moveSection(id, direction);
+  }, []);
+
+  const deleteSection = useCallback((id: string) => {
+    sessionRef.current?.listDoc.deleteSection(id);
+  }, []);
+
+  const setTaskSection = useCallback((taskId: string, sectionId: string | null) => {
+    sessionRef.current?.listDoc.setTaskSection(taskId, sectionId);
   }, []);
 
   const toggleTask = useCallback((id: string) => {
@@ -527,6 +568,7 @@ export function useUnlistedApp() {
     activeListId,
     shareUrl: activeSecret ? buildShareUrl(activeSecret) : '',
     title,
+    sections,
     tasks,
     comments,
     lists,
@@ -544,6 +586,11 @@ export function useUnlistedApp() {
     setTitle,
     addTask,
     addTasks,
+    addSection,
+    renameSection,
+    moveSection,
+    deleteSection,
+    setTaskSection,
     toggleTask,
     renameTask,
     deleteTask,

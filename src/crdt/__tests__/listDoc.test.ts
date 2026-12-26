@@ -341,4 +341,100 @@ describe('ListDoc CRDT model', () => {
     expect(active.map((t) => t.title)).toEqual(['First', 'Third', 'Older item']);
     expect(completed.map((t) => t.title)).toEqual(['Second done']);
   });
+
+  it('creates, renames, reorders, and deletes sections while preserving tasks as ungrouped', () => {
+    const list = new ListDoc();
+    const produce = list.addSection('Produce', 'sec-p')!;
+    const meat = list.addSection('Meat', 'sec-m')!;
+    const dairy = list.addSection('Dairy', 'sec-d')!;
+
+    expect(list.getSections().map((s) => s.id)).toEqual(['sec-p', 'sec-m', 'sec-d']);
+    expect(list.addSection('   ')).toBeNull();
+
+    // Rename
+    expect(list.renameSection(produce.id, 'Veggies')).toBe(true);
+    expect(list.getSections()[0]?.title).toBe('Veggies');
+
+    // Reorder
+    expect(list.moveSection(dairy.id, 'up')).toBe(true);
+    expect(list.getSections().map((s) => s.id)).toEqual(['sec-p', 'sec-d', 'sec-m']);
+    expect(list.moveSection(produce.id, 'up')).toBe(false);
+    expect(list.moveSection(meat.id, 'down')).toBe(false);
+
+    // Assign task, complete & uncheck retains sectionId
+    const chicken = list.addTask('Chicken breast', 't-chicken', { sectionId: meat.id });
+    expect(chicken.sectionId).toBe(meat.id);
+    list.toggleTask(chicken.id);
+    expect(list.getTasks().find((t) => t.id === chicken.id)?.sectionId).toBe(meat.id);
+    list.toggleTask(chicken.id);
+    expect(list.getTasks().find((t) => t.id === chicken.id)?.sectionId).toBe(meat.id);
+
+    // Delete section keeps task intact and ungrouped
+    expect(list.deleteSection(meat.id)).toBe(true);
+    expect(list.getSections().map((s) => s.id)).toEqual(['sec-p', 'sec-d']);
+    expect(list.getTasks().find((t) => t.id === chicken.id)?.sectionId).toBeNull();
+  });
+
+  it('reuses sections case-insensitively during bulk addTasks in a single transaction', () => {
+    const list = new ListDoc();
+    const existingMeat = list.addSection('Meat', 'sec-m')!;
+
+    const origins: unknown[] = [];
+    list.doc.on('update', (_u, origin) => origins.push(origin));
+
+    list.addTasks([
+      { title: 'Ribeye', sectionTitle: 'meat', id: 't1' },
+      { title: 'Spinach', sectionTitle: 'Produce', id: 't2' },
+      { title: 'Carrots', sectionTitle: 'produce', id: 't3' },
+    ]);
+
+    expect(origins).toEqual([null]);
+    expect(list.getSections().map((s) => s.title)).toEqual(['Meat', 'Produce']);
+    const produce = list.findSectionByTitle('PRODUCE')!;
+    expect(list.getTasks().find((t) => t.id === 't1')?.sectionId).toBe(existingMeat.id);
+    expect(list.getTasks().find((t) => t.id === 't2')?.sectionId).toBe(produce.id);
+    expect(list.getTasks().find((t) => t.id === 't3')?.sectionId).toBe(produce.id);
+  });
+
+  it('merges concurrent offline section assignment with rename/toggle and section deletion', () => {
+    const seed = new ListDoc();
+    const meat = seed.addSection('Meat', 'sec-m')!;
+    seed.addTask('Salmon', 't1');
+    const base = Y.encodeStateAsUpdate(seed.doc);
+
+    const a = new ListDoc();
+    const b = new ListDoc();
+    Y.applyUpdate(a.doc, base, 'nostr');
+    Y.applyUpdate(b.doc, base, 'nostr');
+
+    a.setTaskSection('t1', meat.id);
+    b.renameTask('t1', 'Wild salmon');
+    b.toggleTask('t1');
+
+    const uA = Y.encodeStateAsUpdate(a.doc);
+    const uB = Y.encodeStateAsUpdate(b.doc);
+    Y.applyUpdate(a.doc, uB, 'webrtc');
+    Y.applyUpdate(b.doc, uA, 'webrtc');
+
+    for (const d of [a, b]) {
+      const t = d.getTasks().find((x) => x.id === 't1')!;
+      expect(t.title).toBe('Wild salmon');
+      expect(t.completed).toBe(true);
+      expect(t.sectionId).toBe(meat.id);
+    }
+
+    // Peer B deletes section while Peer A adds a task to it offline
+    a.addTask('Turkey', 't2', { sectionId: meat.id });
+    b.deleteSection(meat.id);
+
+    const uA2 = Y.encodeStateAsUpdate(a.doc);
+    const uB2 = Y.encodeStateAsUpdate(b.doc);
+    Y.applyUpdate(a.doc, uB2, 'webrtc');
+    Y.applyUpdate(b.doc, uA2, 'webrtc');
+
+    for (const d of [a, b]) {
+      expect(d.getSections()).toEqual([]);
+      expect(d.getTasks().find((x) => x.id === 't2')?.sectionId).toBeNull();
+    }
+  });
 });

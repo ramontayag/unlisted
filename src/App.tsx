@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import EditorRoot from '../graphical/editor-root';
 import { isEditorInteraction } from '../graphical/interaction-boundary';
 import { Header } from './components/Header';
@@ -26,8 +26,59 @@ export function App() {
   const app = useUnlistedApp();
   const viewport = useVisualViewport();
   const mainRef = useRef<HTMLElement | null>(null);
+  const composerInputRef = useRef<HTMLInputElement | null>(null);
   const [openDrawer, setOpenDrawer] = useState<OpenDrawer>('none');
   const [activeCommentTaskId, setActiveCommentTaskId] = useState<string | null>(null);
+  const [activeSectionId, setActiveSectionId] = useState<string | null>(null);
+  const [collapsedByList, setCollapsedByList] = useState<Record<string, string[]>>({});
+
+  useEffect(() => {
+    setActiveSectionId(null);
+  }, [app.activeListId]);
+
+  useEffect(() => {
+    if (activeSectionId && !app.sections.some((s) => s.id === activeSectionId)) {
+      setActiveSectionId(null);
+    }
+  }, [activeSectionId, app.sections]);
+
+  const collapsedSectionIds = useMemo(
+    () => new Set(app.activeListId ? (collapsedByList[app.activeListId] ?? []) : []),
+    [app.activeListId, collapsedByList],
+  );
+
+  const toggleSectionCollapse = useCallback(
+    (sectionId: string) => {
+      if (!app.activeListId) return;
+      const listId = app.activeListId;
+      setCollapsedByList((prev) => {
+        const current = new Set(prev[listId] ?? []);
+        if (current.has(sectionId)) {
+          current.delete(sectionId);
+        } else {
+          current.add(sectionId);
+        }
+        return { ...prev, [listId]: Array.from(current) };
+      });
+    },
+    [app.activeListId],
+  );
+
+  const selectSectionForComposer = useCallback(
+    (sectionId: string) => {
+      setActiveSectionId(sectionId);
+      if (app.activeListId) {
+        const listId = app.activeListId;
+        setCollapsedByList((prev) => {
+          const current = prev[listId] ?? [];
+          if (!current.includes(sectionId)) return prev;
+          return { ...prev, [listId]: current.filter((id) => id !== sectionId) };
+        });
+      }
+      composerInputRef.current?.focus();
+    },
+    [app.activeListId],
+  );
 
   const completedCount = app.tasks.filter((t) => t.completed).length;
   const activeCommentTask =
@@ -41,10 +92,10 @@ export function App() {
 
   const handleAddTasks = useCallback(
     (items: ParsedTaskInput[]) => {
-      app.addTasks(items);
+      app.addTasks(items, activeSectionId);
       mainRef.current?.scrollTo?.({ top: 0, behavior: 'smooth' });
     },
-    [app.addTasks],
+    [app.addTasks, activeSectionId],
   );
 
   useEffect(() => {
@@ -96,27 +147,45 @@ export function App() {
         <main className="app-main" ref={mainRef}>
           <div className="app-main-inner">
             <TaskList
+              sections={app.sections}
               tasks={app.tasks}
               comments={app.comments}
+              collapsedSectionIds={collapsedSectionIds}
+              onToggleSectionCollapse={toggleSectionCollapse}
               onToggle={app.toggleTask}
               onRename={app.renameTask}
+              onSetTaskSection={app.setTaskSection}
               onDelete={app.deleteTask}
               onOpenComments={(id) => {
                 setOpenDrawer('none');
                 setActiveCommentTaskId(id);
               }}
               onClearCompleted={app.clearCompleted}
+              onAddSection={(title) => {
+                app.addSection(title);
+              }}
+              onRenameSection={app.renameSection}
+              onMoveSection={app.moveSection}
+              onDeleteSection={app.deleteSection}
+              onSelectSectionForComposer={selectSectionForComposer}
             />
           </div>
         </main>
 
         <div className="composer-dock">
           <TaskComposer
+            sections={app.sections}
+            activeSectionId={activeSectionId}
+            onSelectSection={setActiveSectionId}
+            onAddSection={app.addSection}
             onAddTask={(title) => {
-              app.addTask(title);
-              mainRef.current?.scrollTo?.({ top: 0, behavior: 'smooth' });
+              app.addTask(title, activeSectionId);
+              if (!activeSectionId) {
+                mainRef.current?.scrollTo?.({ top: 0, behavior: 'smooth' });
+              }
             }}
             onAddTasks={handleAddTasks}
+            inputRef={composerInputRef}
           />
         </div>
 
