@@ -28,6 +28,7 @@ interface SwWindowClient {
 }
 
 interface SwRegistration {
+  scope: string;
   showNotification(title: string, options?: NotificationOptions): Promise<void>;
 }
 
@@ -50,6 +51,10 @@ interface SwGlobalScope {
 
 const sw = self as unknown as SwGlobalScope;
 
+function getScopeUrl(): string {
+  return sw.registration.scope || `${sw.location.origin}/`;
+}
+
 cleanupOutdatedCaches();
 precacheAndRoute((self as unknown as SwGlobalScope).__WB_MANIFEST);
 registerRoute(new NavigationRoute(createHandlerBoundToURL('index.html')));
@@ -64,9 +69,11 @@ sw.addEventListener('message', (event) => {
 
 // Ready for an optional self-hosted Web Push gateway (VAPID) to wake closed PWAs
 sw.addEventListener('push', (event) => {
+  const scopeUrl = getScopeUrl();
+  const iconUrl = new URL('icon-192.png', scopeUrl).href;
   let title = 'Unlisted';
   let body = 'Your list has new updates.';
-  let url = '/';
+  let url = scopeUrl;
   let tag = 'unlisted-push';
 
   if (event.data) {
@@ -91,8 +98,8 @@ sw.addEventListener('push', (event) => {
     sw.registration.showNotification(title, {
       body,
       tag,
-      icon: '/icon-192.png',
-      badge: '/icon-192.png',
+      icon: iconUrl,
+      badge: iconUrl,
       data: { url },
     }),
   );
@@ -100,10 +107,11 @@ sw.addEventListener('push', (event) => {
 
 sw.addEventListener('notificationclick', (event) => {
   event.notification.close();
+  const scopeUrl = getScopeUrl();
   const targetUrl =
     typeof event.notification.data?.url === 'string'
       ? event.notification.data.url
-      : '/';
+      : scopeUrl;
 
   event.waitUntil(
     (async () => {
@@ -112,7 +120,7 @@ sw.addEventListener('notificationclick', (event) => {
         includeUncontrolled: true,
       });
       for (const client of allClients) {
-        if (client.url.startsWith(sw.location.origin)) {
+        if (client.url.startsWith(scopeUrl)) {
           await client.focus();
           return;
         }

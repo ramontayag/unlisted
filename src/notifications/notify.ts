@@ -122,12 +122,15 @@ export async function showAppNotification(
     return false;
   }
 
+  const baseUrl = import.meta.env.BASE_URL || '/';
+  const iconUrl = `${baseUrl}icon-192.png`;
+
   const options: NotificationOptions = {
     body: payload.body,
     tag: payload.tag,
-    icon: '/icon-192.png',
-    badge: '/icon-192.png',
-    data: { url: payload.url ?? (typeof window !== 'undefined' ? window.location.href : '/') },
+    icon: iconUrl,
+    badge: iconUrl,
+    data: { url: payload.url ?? (typeof window !== 'undefined' ? window.location.href : baseUrl) },
   };
 
   const registration = await getSwRegistrationWithTimeout(400);
