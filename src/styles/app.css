@@ -556,6 +556,13 @@ button:disabled {
   gap: var(--space-1);
 }
 
+.task-edit-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
 .task-edit-input {
   flex: 1;
   min-width: 0;
@@ -953,6 +960,11 @@ button:disabled {
 
   .app-main-inner {
     padding: var(--space-5) calc(var(--space-4) + env(safe-area-inset-right)) var(--space-6) calc(var(--space-4) + env(safe-area-inset-left));
+  }
+
+  .undo-dock {
+    padding-left: calc(var(--space-4) + env(safe-area-inset-left));
+    padding-right: calc(var(--space-4) + env(safe-area-inset-right));
   }
 
   .composer-dock {
@@ -1759,10 +1771,94 @@ button:disabled {
   padding-bottom: var(--space-4);
 }
 
+.undo-dock {
+  flex-shrink: 0;
+  width: 100%;
+  padding: var(--space-2) calc(var(--space-3) + env(safe-area-inset-right)) var(--space-zero) calc(var(--space-3) + env(safe-area-inset-left));
+  background: var(--bg-ground);
+}
+
+.undo-bar {
+  width: 100%;
+  max-width: var(--container-max);
+  margin: 0 auto;
+  min-height: var(--touch-target);
+  padding: var(--space-1) var(--space-1) var(--space-1) var(--space-3);
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  border-radius: var(--radius-sm);
+  background: var(--neutral-10);
+  color: var(--on-neutral-10);
+  animation: fade-in var(--motion-duration) var(--motion-easing);
+}
+
+.undo-label {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--size-m);
+  line-height: var(--line-m);
+  letter-spacing: var(--letter-spacing-m);
+  font-weight: var(--weight-body-medium);
+}
+
+.undo-btn {
+  min-height: 36px;
+  padding: 0 var(--space-3);
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--radius-xs);
+  background: var(--signal-orange);
+  color: var(--on-color-1);
+  font-size: var(--size-m);
+  line-height: var(--line-m);
+  letter-spacing: var(--letter-spacing-m);
+  font-weight: var(--weight-body-heavy);
+  transition:
+    background-color var(--motion-duration) var(--motion-easing),
+    transform var(--motion-duration) var(--motion-easing);
+}
+
+.undo-btn:active {
+  transform: translateY(var(--motion-press-distance));
+}
+
+@media (hover: hover) {
+  .undo-btn:hover {
+    background: var(--signal-orange-hover);
+  }
+}
+
+.undo-dismiss {
+  width: 36px;
+  height: 36px;
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--radius-xs);
+  color: var(--on-neutral-10);
+  opacity: 0.72;
+  font-size: var(--size-l);
+  line-height: 1;
+}
+
+@media (hover: hover) {
+  .undo-dismiss:hover {
+    opacity: 1;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .led--amber,
   .drawer-backdrop,
   .drawer-panel,
+  .undo-bar,
   .progress-fill {
     animation: none !important;
     transition: none !important;

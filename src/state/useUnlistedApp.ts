@@ -10,6 +10,7 @@ import {
   DEFAULT_LIST_TITLE,
   ListDoc,
   type CommentItem,
+  type DeletedTasksSnapshot,
   type ListSnapshot,
   type SectionItem,
   type TaskItem,
@@ -54,6 +55,13 @@ import { NostrRelayTransport } from '../sync/nostrTransport';
 import type { RelayStatus } from '../sync/types';
 import { createWebRtcTransport } from '../sync/webrtcTransport';
 
+export interface UndoEntry {
+  id: string;
+  listId: string;
+  label: string;
+  snapshot: DeletedTasksSnapshot;
+}
+
 interface ActiveSession {
   listId: string;
   secret: string;
@@ -78,6 +86,7 @@ export function useUnlistedApp() {
   const [sections, setSections] = useState<SectionItem[]>([]);
   const [tasks, setTasks] = useState<TaskItem[]>([]);
   const [comments, setComments] = useState<CommentItem[]>([]);
+  const [undoStack, setUndoStack] = useState<UndoEntry[]>([]);
   const [lists, setLists] = useState<ListIndexEntry[]>([]);
   const [isOnline, setIsOnline] = useState<boolean>(
     typeof navigator !== 'undefined' ? navigator.onLine : true,
@@ -104,12 +113,22 @@ export function useUnlistedApp() {
   const displayNameRef = useRef<string>(displayName);
   const notificationsEnabledRef = useRef<boolean>(notificationsEnabled);
   const prevSnapshotRef = useRef<ListSnapshot | null>(null);
+  const undoStackRef = useRef<UndoEntry[]>(undoStack);
   const sessionOpenedAtRef = useRef<number>(0);
   const openVersionRef = useRef<number>(0);
 
   relayUrlsRef.current = relayUrls;
   displayNameRef.current = displayName;
   notificationsEnabledRef.current = notificationsEnabled;
+  undoStackRef.current = undoStack;
+
+  useEffect(() => {
+    if (undoStack.length === 0) return;
+    const timer = setTimeout(() => {
+      setUndoStack([]);
+    }, 6000);
+    return () => clearTimeout(timer);
+  }, [undoStack]);
 
   const refreshLists = useCallback(async () => {
     const entries = await getAllLists();
@@ -212,6 +231,7 @@ export function useUnlistedApp() {
 
       setActiveListId(keys.listId);
       setActiveSecret(secret);
+      setUndoStack([]);
       setPeerCount(webrtc.getPeerCount());
       setRelayStatuses(nostr.getStatuses());
       setTitleState(listDoc.getTitle());
@@ -402,11 +422,50 @@ export function useUnlistedApp() {
   }, []);
 
   const deleteTask = useCallback((id: string) => {
-    sessionRef.current?.listDoc.deleteTask(id);
+    const session = sessionRef.current;
+    if (!session) return;
+    const snap = session.listDoc.deleteTaskWithSnapshot(id);
+    if (snap && snap.tasks.length > 0) {
+      const entry: UndoEntry = {
+        id: crypto.randomUUID(),
+        listId: session.listId,
+        label: `Deleted "${snap.tasks[0].title}"`,
+        snapshot: snap,
+      };
+      setUndoStack((prev) => [...prev.slice(-9), entry]);
+    }
   }, []);
 
   const clearCompleted = useCallback(() => {
-    sessionRef.current?.listDoc.clearCompleted();
+    const session = sessionRef.current;
+    if (!session) return;
+    const snap = session.listDoc.clearCompletedWithSnapshot();
+    if (snap && snap.tasks.length > 0) {
+      const count = snap.tasks.length;
+      const entry: UndoEntry = {
+        id: crypto.randomUUID(),
+        listId: session.listId,
+        label:
+          count === 1
+            ? 'Cleared 1 completed item'
+            : `Cleared ${count} completed items`,
+        snapshot: snap,
+      };
+      setUndoStack((prev) => [...prev.slice(-9), entry]);
+    }
+  }, []);
+
+  const undoDelete = useCallback(() => {
+    const latest = undoStackRef.current[undoStackRef.current.length - 1];
+    if (!latest) return;
+    if (sessionRef.current?.listId === latest.listId) {
+      sessionRef.current.listDoc.restoreDeleted(latest.snapshot);
+    }
+    setUndoStack((prev) => prev.filter((item) => item.id !== latest.id));
+  }, []);
+
+  const dismissUndo = useCallback(() => {
+    setUndoStack([]);
   }, []);
 
   const addComment = useCallback((taskId: string, body: string) => {
@@ -595,6 +654,9 @@ export function useUnlistedApp() {
     renameTask,
     deleteTask,
     clearCompleted,
+    activeUndo: undoStack.length > 0 ? undoStack[undoStack.length - 1] : null,
+    undoDelete,
+    dismissUndo,
     addComment,
     deleteComment,
     setDisplayName,

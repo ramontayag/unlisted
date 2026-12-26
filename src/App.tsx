@@ -8,6 +8,7 @@ import { SyncDrawer } from './components/SyncDrawer';
 import { TaskCommentsDrawer } from './components/TaskCommentsDrawer';
 import { TaskComposer } from './components/TaskComposer';
 import { TaskList } from './components/TaskList';
+import { UndoToast } from './components/UndoToast';
 import { parsePastedTasks, type ParsedTaskInput } from './crdt/parseTaskList';
 import { useUnlistedApp } from './state/useUnlistedApp';
 import { useVisualViewport } from './state/useVisualViewport';
@@ -123,6 +124,33 @@ export function App() {
     return () => window.removeEventListener('paste', onWindowPaste);
   }, [hasOverlayOpen, handleAddTasks]);
 
+  useEffect(() => {
+    if (!app.activeUndo) return;
+
+    const isEditable = (node: EventTarget | Element | null) =>
+      node instanceof HTMLElement &&
+      (node.isContentEditable ||
+        node.tagName === 'INPUT' ||
+        node.tagName === 'TEXTAREA');
+
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (hasOverlayOpen || isEditorInteraction(e)) return;
+      if (isEditable(e.target) || isEditable(document.activeElement)) return;
+      if (
+        (e.metaKey || e.ctrlKey) &&
+        !e.shiftKey &&
+        !e.altKey &&
+        e.key.toLowerCase() === 'z'
+      ) {
+        e.preventDefault();
+        app.undoDelete();
+      }
+    };
+
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [app.activeUndo, app.undoDelete, hasOverlayOpen]);
+
   return (
     <EditorRoot route={routeForState(openDrawer, activeCommentTask !== null)}>
       <div
@@ -171,6 +199,12 @@ export function App() {
             />
           </div>
         </main>
+
+        <UndoToast
+          label={app.activeUndo?.label ?? null}
+          onUndo={app.undoDelete}
+          onDismiss={app.dismissUndo}
+        />
 
         <div className="composer-dock">
           <TaskComposer

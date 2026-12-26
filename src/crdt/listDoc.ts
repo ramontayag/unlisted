@@ -34,6 +34,11 @@ export interface ListSnapshot {
   comments: CommentItem[];
 }
 
+export interface DeletedTasksSnapshot {
+  tasks: TaskItem[];
+  comments: CommentItem[];
+}
+
 export const DEFAULT_LIST_TITLE = 'Untitled list';
 
 function readString(value: unknown, fallback: string): string {
@@ -386,6 +391,15 @@ export class ListDoc {
     return true;
   }
 
+  deleteTaskWithSnapshot(id: string): DeletedTasksSnapshot | null {
+    if (!this.tasks.has(id)) return null;
+    const task = this.getTasks().find((t) => t.id === id);
+    if (!task) return null;
+    const comments = this.getCommentsForTask(id);
+    this.deleteTask(id);
+    return { tasks: [task], comments };
+  }
+
   clearCompleted(): number {
     const toRemove: string[] = [];
     this.tasks.forEach((taskMap, id) => {
@@ -403,6 +417,46 @@ export class ListDoc {
       this.removeCommentsForTaskIds(removedSet);
     }, null);
     return toRemove.length;
+  }
+
+  clearCompletedWithSnapshot(): DeletedTasksSnapshot | null {
+    const completedTasks = this.getTasks().filter((t) => t.completed);
+    if (completedTasks.length === 0) return null;
+    const removedIds = new Set(completedTasks.map((t) => t.id));
+    const removedComments = this.getComments().filter((c) => removedIds.has(c.taskId));
+    this.clearCompleted();
+    return { tasks: completedTasks, comments: removedComments };
+  }
+
+  restoreDeleted(snapshot: DeletedTasksSnapshot): number {
+    if (snapshot.tasks.length === 0) return 0;
+
+    this.doc.transact(() => {
+      for (const task of snapshot.tasks) {
+        const sectionId =
+          task.sectionId && this.sections.has(task.sectionId) ? task.sectionId : null;
+        const taskMap = new Y.Map<unknown>();
+        taskMap.set('title', task.title);
+        taskMap.set('completed', task.completed);
+        taskMap.set('sectionId', sectionId);
+        taskMap.set('createdAt', task.createdAt);
+        taskMap.set('updatedAt', task.updatedAt);
+        this.tasks.set(task.id, taskMap);
+      }
+
+      for (const comment of snapshot.comments) {
+        if (!this.tasks.has(comment.taskId)) continue;
+        const commentMap = new Y.Map<unknown>();
+        commentMap.set('taskId', comment.taskId);
+        commentMap.set('body', comment.body);
+        commentMap.set('author', comment.author);
+        commentMap.set('deviceId', comment.deviceId);
+        commentMap.set('createdAt', comment.createdAt);
+        this.comments.set(comment.id, commentMap);
+      }
+    }, null);
+
+    return snapshot.tasks.length;
   }
 
   private hasDeviceParticipated(deviceId: string): boolean {

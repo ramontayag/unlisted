@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type PointerEvent } from 'react';
 import type { SectionItem, TaskItem } from '../crdt/listDoc';
 
 export interface TaskRowProps {
@@ -26,6 +26,7 @@ export function TaskRow({
   const [draft, setDraft] = useState(task.title);
   const rowRef = useRef<HTMLLIElement | null>(null);
   const inputRef = useRef<HTMLInputElement | null>(null);
+  const suppressBlurRef = useRef(false);
 
   useEffect(() => {
     if (!editing) {
@@ -49,6 +50,21 @@ export function TaskRow({
     } else {
       setDraft(task.title);
     }
+  };
+
+  const guardPointerDown = (e: PointerEvent<HTMLButtonElement>) => {
+    e.preventDefault();
+    suppressBlurRef.current = true;
+  };
+
+  const handleAssignSection = (sectionId: string | null) => {
+    suppressBlurRef.current = false;
+    const trimmed = draft.trim();
+    if (trimmed.length > 0 && trimmed !== task.title) {
+      onRename(task.id, trimmed);
+    }
+    onSetSection(task.id, sectionId);
+    setEditing(false);
   };
 
   return (
@@ -85,7 +101,11 @@ export function TaskRow({
             value={draft}
             onChange={(e) => setDraft(e.target.value)}
             onBlur={(e) => {
-              if (rowRef.current?.contains(e.relatedTarget as Node | null)) {
+              if (
+                suppressBlurRef.current ||
+                rowRef.current?.contains(e.relatedTarget as Node | null)
+              ) {
+                suppressBlurRef.current = false;
                 return;
               }
               commit();
@@ -105,14 +125,8 @@ export function TaskRow({
                 type="button"
                 className={`section-pill${task.sectionId === null ? ' section-pill--active' : ''}`}
                 aria-pressed={task.sectionId === null}
-                onClick={() => {
-                  const trimmed = draft.trim();
-                  if (trimmed.length > 0 && trimmed !== task.title) {
-                    onRename(task.id, trimmed);
-                  }
-                  onSetSection(task.id, null);
-                  setEditing(false);
-                }}
+                onPointerDown={guardPointerDown}
+                onClick={() => handleAssignSection(null)}
               >
                 None
               </button>
@@ -122,27 +136,47 @@ export function TaskRow({
                   type="button"
                   className={`section-pill${task.sectionId === section.id ? ' section-pill--active' : ''}`}
                   aria-pressed={task.sectionId === section.id}
-                  onClick={() => {
-                    const trimmed = draft.trim();
-                    if (trimmed.length > 0 && trimmed !== task.title) {
-                      onRename(task.id, trimmed);
-                    }
-                    onSetSection(task.id, section.id);
-                    setEditing(false);
-                  }}
+                  onPointerDown={guardPointerDown}
+                  onClick={() => handleAssignSection(section.id)}
                 >
                   {section.title}
                 </button>
               ))}
             </div>
           )}
+          <div className="task-edit-actions">
+            <button
+              type="button"
+              className="text-action"
+              onPointerDown={guardPointerDown}
+              onClick={() => {
+                suppressBlurRef.current = false;
+                commit();
+              }}
+            >
+              Done
+            </button>
+            <button
+              type="button"
+              className="text-action text-action--danger"
+              aria-label={`Delete "${task.title}"`}
+              onPointerDown={guardPointerDown}
+              onClick={() => {
+                suppressBlurRef.current = false;
+                setEditing(false);
+                onDelete(task.id);
+              }}
+            >
+              Delete
+            </button>
+          </div>
         </div>
       ) : (
         <button
           type="button"
           className={`task-title-btn${task.completed ? ' task-title-btn--done' : ''}`}
           onClick={() => setEditing(true)}
-          title="Tap to rename"
+          title="Tap to edit"
         >
           {task.title}
         </button>
@@ -167,15 +201,6 @@ export function TaskRow({
           />
         </svg>
         {commentCount > 0 && <span className="task-comment-count">{commentCount}</span>}
-      </button>
-
-      <button
-        type="button"
-        className="task-delete-btn"
-        onClick={() => onDelete(task.id)}
-        aria-label={`Delete "${task.title}"`}
-      >
-        ×
       </button>
     </li>
   );

@@ -437,4 +437,61 @@ describe('ListDoc CRDT model', () => {
       expect(d.getTasks().find((x) => x.id === 't2')?.sectionId).toBeNull();
     }
   });
+
+  it('captures delete snapshots and restores tasks, sections, timestamps, and comments atomically', () => {
+    const peerA = new ListDoc();
+    const peerB = new ListDoc();
+    const meat = peerA.addSection('Meat', 'sec-m')!;
+    const steak = peerA.addTask('Ribeye', 't-steak', { sectionId: meat.id });
+    peerA.addComment('t-steak', 'Thick cut', {
+      author: 'Maya',
+      deviceId: 'dev-m',
+      id: 'c-steak',
+    });
+
+    const origins: unknown[] = [];
+    peerA.doc.on('update', (_u, origin) => origins.push(origin));
+
+    const snap = peerA.deleteTaskWithSnapshot('t-steak');
+    expect(snap).not.toBeNull();
+    expect(snap?.tasks[0]?.id).toBe('t-steak');
+    expect(snap?.comments[0]?.id).toBe('c-steak');
+    expect(peerA.getTasks()).toEqual([]);
+    expect(peerA.getComments()).toEqual([]);
+    expect(peerA.deleteTaskWithSnapshot('missing')).toBeNull();
+
+    const originsBeforeRestore = origins.length;
+    expect(peerA.restoreDeleted(snap!)).toBe(1);
+    expect(origins.slice(originsBeforeRestore)).toEqual([null]);
+
+    expect(peerA.getTasks()[0]).toEqual(steak);
+    expect(peerA.getCommentsForTask('t-steak')[0]?.body).toBe('Thick cut');
+
+    Y.applyUpdate(peerB.doc, Y.encodeStateAsUpdate(peerA.doc), 'webrtc');
+    expect(peerB.getTasks()[0]).toEqual(steak);
+    expect(peerB.getCommentsForTask('t-steak')[0]?.body).toBe('Thick cut');
+  });
+
+  it('restores clearCompleted snapshots and resets sectionId if its section was deleted', () => {
+    const list = new ListDoc();
+    const produce = list.addSection('Produce', 'sec-p')!;
+    list.addTask('Apples', 't1', { sectionId: produce.id, completed: true });
+    list.addTask('Bananas', 't2', { completed: true });
+    list.addTask('Carrots', 't3', { completed: false });
+    list.addComment('t1', 'Honeycrisp', { id: 'c1' });
+
+    const snap = list.clearCompletedWithSnapshot();
+    expect(snap?.tasks.map((t) => t.id).sort()).toEqual(['t1', 't2']);
+    expect(snap?.comments.map((c) => c.id)).toEqual(['c1']);
+    expect(list.getTasks().map((t) => t.id)).toEqual(['t3']);
+    expect(list.clearCompletedWithSnapshot()).toBeNull();
+
+    // Remove Produce before restoring so sectionId safely resets to null
+    list.deleteSection(produce.id);
+    expect(list.restoreDeleted(snap!)).toBe(2);
+    const t1 = list.getTasks().find((t) => t.id === 't1')!;
+    expect(t1.completed).toBe(true);
+    expect(t1.sectionId).toBeNull();
+    expect(list.getCommentsForTask('t1')[0]?.body).toBe('Honeycrisp');
+  });
 });

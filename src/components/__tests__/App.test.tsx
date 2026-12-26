@@ -74,9 +74,14 @@ describe('Unlisted App UI', () => {
     fireEvent.click(screen.getByLabelText('Complete "Barista oat milk"'));
     expect(await screen.findByText('Completed (1)')).toBeTruthy();
 
-    // Delete
-    fireEvent.click(screen.getByLabelText('Delete "Barista oat milk"'));
+    // Delete is hidden from default row to prevent accidental taps
+    expect(screen.queryByLabelText('Delete "Barista oat milk"')).toBeNull();
+
+    // Tap item to open inline edit, then delete -> shows Undo toast
+    fireEvent.click(screen.getByText('Barista oat milk'));
+    fireEvent.click(await screen.findByLabelText('Delete "Barista oat milk"'));
     expect(await screen.findByText('Empty list')).toBeTruthy();
+    expect(await screen.findByText('Deleted "Barista oat milk"')).toBeTruthy();
   });
 
   it('creates a second list and switches back offline while preserving tasks', async () => {
@@ -482,5 +487,62 @@ describe('Unlisted App UI', () => {
       expect(activeRegion.textContent).toContain('Bacon');
       expect(activeRegion.textContent).toContain('Broccoli');
     });
+  });
+
+  it('supports undoing single task deletes (with section and comments), LIFO deletes, and clear completed', async () => {
+    render(<App />);
+    await waitFor(async () => {
+      expect(window.location.hash).toMatch(/^#[A-Za-z0-9_-]{43}$/);
+      expect(await getAllLists()).toHaveLength(1);
+    });
+
+    const composer = screen.getByPlaceholderText('Add an item…');
+    fireEvent.paste(composer, {
+      clipboardData: {
+        getData: (type: string) =>
+          type === 'text/plain'
+            ? 'Meat:\n- Ribeye\n- Bacon'
+            : '',
+      },
+    });
+    expect(await screen.findByText('Ribeye')).toBeTruthy();
+    expect(screen.getByText('Bacon')).toBeTruthy();
+
+    // Add a comment to Ribeye
+    fireEvent.click(screen.getByLabelText('Comment on "Ribeye"'));
+    const commentInput = await screen.findByPlaceholderText('Add a comment…');
+    fireEvent.change(commentInput, { target: { value: 'Bone-in' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Send' }));
+    expect(await screen.findByText('Bone-in')).toBeTruthy();
+    fireEvent.click(screen.getByLabelText('Close Comments'));
+
+    // Delete Ribeye via inline edit, then delete Bacon -> LIFO Undo restores both
+    fireEvent.click(screen.getByText('Ribeye'));
+    fireEvent.click(await screen.findByLabelText('Delete "Ribeye"'));
+    expect(await screen.findByText('Deleted "Ribeye"')).toBeTruthy();
+
+    fireEvent.click(screen.getByText('Bacon'));
+    fireEvent.click(await screen.findByLabelText('Delete "Bacon"'));
+    expect(await screen.findByText('Deleted "Bacon"')).toBeTruthy();
+
+    // Undo #1 restores Bacon
+    fireEvent.click(screen.getByRole('button', { name: 'Undo' }));
+    expect(await screen.findByText('Bacon')).toBeTruthy();
+    expect(await screen.findByText('Deleted "Ribeye"')).toBeTruthy();
+
+    // Undo #2 restores Ribeye inside Meat WITH its comment badge (1)
+    fireEvent.click(screen.getByRole('button', { name: 'Undo' }));
+    await waitFor(() => {
+      expect(screen.getByRole('region', { name: 'Meat' }).textContent).toContain('Ribeye');
+      expect(screen.getByLabelText('Comments on "Ribeye" (1)')).toBeTruthy();
+    });
+
+    // Complete Bacon, clear completed, then Undo restores it
+    fireEvent.click(screen.getByLabelText('Complete "Bacon"'));
+    fireEvent.click(await screen.findByRole('button', { name: 'Clear completed' }));
+    expect(await screen.findByText('Cleared 1 completed item')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Undo' }));
+    expect(await screen.findByText('Completed (1)')).toBeTruthy();
+    expect(screen.getByText('Bacon')).toBeTruthy();
   });
 });
