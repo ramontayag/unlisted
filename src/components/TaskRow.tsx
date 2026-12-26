@@ -32,6 +32,7 @@ export function TaskRow({
     if (editing) {
       inputRef.current?.focus();
       inputRef.current?.select();
+      inputRef.current?.scrollIntoView?.({ block: 'nearest' });
     }
   }, [editing]);
 

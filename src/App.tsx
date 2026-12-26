@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import EditorRoot from '../graphical/editor-root';
 import { Header } from './components/Header';
 import { ListsDrawer } from './components/ListsDrawer';
@@ -8,6 +8,7 @@ import { TaskCommentsDrawer } from './components/TaskCommentsDrawer';
 import { TaskComposer } from './components/TaskComposer';
 import { TaskList } from './components/TaskList';
 import { useUnlistedApp } from './state/useUnlistedApp';
+import { useVisualViewport } from './state/useVisualViewport';
 
 type OpenDrawer = 'none' | 'lists' | 'share' | 'sync';
 
@@ -21,6 +22,8 @@ function routeForState(drawer: OpenDrawer, hasCommentsOpen: boolean): string {
 
 export function App() {
   const app = useUnlistedApp();
+  const viewport = useVisualViewport();
+  const mainRef = useRef<HTMLElement | null>(null);
   const [openDrawer, setOpenDrawer] = useState<OpenDrawer>('none');
   const [activeCommentTaskId, setActiveCommentTaskId] = useState<string | null>(null);
 
@@ -35,7 +38,11 @@ export function App() {
 
   return (
     <EditorRoot route={routeForState(openDrawer, activeCommentTask !== null)}>
-      <div className="app-shell">
+      <div
+        className="app-shell"
+        data-keyboard-open={viewport.keyboardOpen ? 'true' : undefined}
+        data-vv-offset={viewport.hasOffset ? 'true' : undefined}
+      >
         <Header
           title={app.title}
           listCount={app.lists.length}
@@ -50,23 +57,30 @@ export function App() {
           onOpenShare={() => setOpenDrawer('share')}
         />
 
-        <main className="app-main">
-          <TaskList
-            tasks={app.tasks}
-            comments={app.comments}
-            onToggle={app.toggleTask}
-            onRename={app.renameTask}
-            onDelete={app.deleteTask}
-            onOpenComments={(id) => {
-              setOpenDrawer('none');
-              setActiveCommentTaskId(id);
-            }}
-            onClearCompleted={app.clearCompleted}
-          />
+        <main className="app-main" ref={mainRef}>
+          <div className="app-main-inner">
+            <TaskList
+              tasks={app.tasks}
+              comments={app.comments}
+              onToggle={app.toggleTask}
+              onRename={app.renameTask}
+              onDelete={app.deleteTask}
+              onOpenComments={(id) => {
+                setOpenDrawer('none');
+                setActiveCommentTaskId(id);
+              }}
+              onClearCompleted={app.clearCompleted}
+            />
+          </div>
         </main>
 
         <div className="composer-dock">
-          <TaskComposer onAddTask={app.addTask} />
+          <TaskComposer
+            onAddTask={(title) => {
+              app.addTask(title);
+              mainRef.current?.scrollTo?.({ top: 0, behavior: 'smooth' });
+            }}
+          />
         </div>
 
         <ListsDrawer
