@@ -1,0 +1,416 @@
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { IndexeddbPersistence } from 'y-indexeddb';
+import { deriveListKeys } from '../crypto/keys';
+import {
+  extractSecretFromInput,
+  generateSecret,
+  parseSecretFromHash,
+} from '../crypto/secret';
+import { DEFAULT_LIST_TITLE, ListDoc, type TaskItem } from '../crdt/listDoc';
+import {
+  deleteListEntry,
+  getAllLists,
+  getMostRecentList,
+  type ListIndexEntry,
+  updateListTitle,
+  upsertList,
+} from '../storage/listIndex';
+import {
+  requestStoragePersistence,
+  type StoragePersistenceStatus,
+} from '../storage/persist';
+import {
+  getOrCreateDeviceId,
+  loadRelayUrls,
+  saveRelayUrls,
+  validateRelayUrl,
+} from '../storage/settings';
+import { SyncBridge } from '../sync/bridge';
+import { NostrRelayTransport } from '../sync/nostrTransport';
+import type { RelayStatus } from '../sync/types';
+import { createWebRtcTransport } from '../sync/webrtcTransport';
+
+interface ActiveSession {
+  listId: string;
+  secret: string;
+  listDoc: ListDoc;
+  persistence: IndexeddbPersistence;
+  nostr: NostrRelayTransport;
+  bridge: SyncBridge;
+  cleanup: () => void;
+}
+
+function buildShareUrl(secret: string): string {
+  if (typeof window === 'undefined') return `#${secret}`;
+  const base = window.location.href.split('#')[0];
+  return `${base}#${secret}`;
+}
+
+export function useUnlistedApp() {
+  const [ready, setReady] = useState(false);
+  const [activeListId, setActiveListId] = useState<string | null>(null);
+  const [activeSecret, setActiveSecret] = useState<string>('');
+  const [title, setTitleState] = useState<string>(DEFAULT_LIST_TITLE);
+  const [tasks, setTasks] = useState<TaskItem[]>([]);
+  const [lists, setLists] = useState<ListIndexEntry[]>([]);
+  const [isOnline, setIsOnline] = useState<boolean>(
+    typeof navigator !== 'undefined' ? navigator.onLine : true,
+  );
+  const [peerCount, setPeerCount] = useState<number>(0);
+  const [relayUrls, setRelayUrls] = useState<string[]>(() => loadRelayUrls());
+  const [relayStatuses, setRelayStatuses] = useState<RelayStatus[]>([]);
+  const [storageStatus, setStorageStatus] =
+    useState<StoragePersistenceStatus>('not-persisted');
+
+  const sessionRef = useRef<ActiveSession | null>(null);
+  const relayUrlsRef = useRef<string[]>(relayUrls);
+  const deviceIdRef = useRef<string>('');
+  const openVersionRef = useRef<number>(0);
+
+  relayUrlsRef.current = relayUrls;
+
+  const refreshLists = useCallback(async () => {
+    const entries = await getAllLists();
+    setLists(entries);
+  }, []);
+
+  const teardownSession = useCallback(() => {
+    const current = sessionRef.current;
+    if (current) {
+      sessionRef.current = null;
+      current.cleanup();
+    }
+  }, []);
+
+  const openSecret = useCallback(
+    async (secret: string, options?: { updateHash?: boolean }) => {
+      const version = (openVersionRef.current += 1);
+      if (options?.updateHash !== false && typeof window !== 'undefined') {
+        const targetHash = `#${secret}`;
+        if (window.location.hash !== targetHash) {
+          window.history.replaceState(null, '', targetHash);
+        }
+      }
+
+      const keys = await deriveListKeys(secret);
+      if (version !== openVersionRef.current) return;
+
+      teardownSession();
+
+      const listDoc = new ListDoc();
+      const persistence = new IndexeddbPersistence(
+        `unlisted-doc-${keys.listId}`,
+        listDoc.doc,
+      );
+
+      if (!deviceIdRef.current) {
+        deviceIdRef.current = getOrCreateDeviceId();
+      }
+
+      const webrtc = createWebRtcTransport(keys);
+      const nostr = new NostrRelayTransport({
+        keys,
+        deviceId: deviceIdRef.current,
+        relayUrls: relayUrlsRef.current,
+      });
+      const bridge = new SyncBridge(listDoc.doc, webrtc, nostr, {
+        deviceId: deviceIdRef.current,
+        nostrDebounceMs: 1500,
+      });
+
+      const syncSnapshotToReact = () => {
+        if (version !== openVersionRef.current) return;
+        const snap = listDoc.getSnapshot();
+        setTitleState(snap.title);
+        setTasks(snap.tasks);
+        void updateListTitle(keys.listId, snap.title).then(() => {
+          if (version === openVersionRef.current) {
+            void refreshLists();
+          }
+        });
+      };
+
+      const unsubDoc = listDoc.subscribe(syncSnapshotToReact);
+      const unsubPeerCount = webrtc.onPeerCountChange((count) => {
+        if (version === openVersionRef.current) {
+          setPeerCount(count);
+        }
+      });
+      const unsubRelayStatus = nostr.onStatusChange((statuses) => {
+        if (version === openVersionRef.current) {
+          setRelayStatuses(statuses);
+        }
+      });
+
+      setActiveListId(keys.listId);
+      setActiveSecret(secret);
+      setPeerCount(webrtc.getPeerCount());
+      setRelayStatuses(nostr.getStatuses());
+      setTitleState(listDoc.getTitle());
+      setTasks(listDoc.getTasks());
+
+      const existingLists = await getAllLists();
+      if (version !== openVersionRef.current) {
+        unsubDoc();
+        unsubPeerCount();
+        unsubRelayStatus();
+        bridge.destroy();
+        webrtc.destroy();
+        nostr.destroy();
+        void persistence.destroy();
+        listDoc.destroy();
+        return;
+      }
+
+      const existingEntry = existingLists.find((e) => e.id === keys.listId);
+      await upsertList({
+        id: keys.listId,
+        title: existingEntry?.title || listDoc.getTitle(),
+        secret,
+        lastOpenedAt: Date.now(),
+      });
+      await refreshLists();
+
+      const handleSynced = () => {
+        if (version !== openVersionRef.current) return;
+        syncSnapshotToReact();
+      };
+      persistence.once('synced', handleSynced);
+
+      sessionRef.current = {
+        listId: keys.listId,
+        secret,
+        listDoc,
+        persistence,
+        nostr,
+        bridge,
+        cleanup: () => {
+          unsubDoc();
+          unsubPeerCount();
+          unsubRelayStatus();
+          bridge.destroy();
+          webrtc.destroy();
+          nostr.destroy();
+          void persistence.destroy();
+          listDoc.destroy();
+        },
+      };
+
+      setReady(true);
+    },
+    [refreshLists, teardownSession],
+  );
+
+  // Initial startup: request persistent storage & resolve hash or most recent list
+  useEffect(() => {
+    let cancelled = false;
+    deviceIdRef.current = getOrCreateDeviceId();
+
+    void requestStoragePersistence().then((status) => {
+      if (!cancelled) setStorageStatus(status);
+    });
+
+    const boot = async () => {
+      const fromHash =
+        typeof window !== 'undefined' ? parseSecretFromHash(window.location.hash) : null;
+      if (fromHash) {
+        await openSecret(fromHash, { updateHash: false });
+        return;
+      }
+      const recent = await getMostRecentList();
+      if (cancelled) return;
+      if (recent) {
+        await openSecret(recent.secret, { updateHash: true });
+      } else {
+        const fresh = generateSecret();
+        await openSecret(fresh, { updateHash: true });
+      }
+    };
+
+    void boot();
+
+    return () => {
+      cancelled = true;
+      openVersionRef.current += 1;
+      teardownSession();
+    };
+  }, [openSecret, teardownSession]);
+
+  // Listen to hashchange, online/offline, and visibilitychange/pagehide flush
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+
+    const onHashChange = () => {
+      const secret = parseSecretFromHash(window.location.hash);
+      if (secret && secret !== sessionRef.current?.secret) {
+        void openSecret(secret, { updateHash: false });
+      }
+    };
+    const onOnline = () => setIsOnline(true);
+    const onOffline = () => setIsOnline(false);
+    const onFlush = () => {
+      void sessionRef.current?.bridge.flushNostrPublish();
+    };
+    const onVisibilityChange = () => {
+      if (document.visibilityState === 'hidden') {
+        onFlush();
+      }
+    };
+
+    window.addEventListener('hashchange', onHashChange);
+    window.addEventListener('online', onOnline);
+    window.addEventListener('offline', onOffline);
+    window.addEventListener('pagehide', onFlush);
+    document.addEventListener('visibilitychange', onVisibilityChange);
+
+    return () => {
+      window.removeEventListener('hashchange', onHashChange);
+      window.removeEventListener('online', onOnline);
+      window.removeEventListener('offline', onOffline);
+      window.removeEventListener('pagehide', onFlush);
+      document.removeEventListener('visibilitychange', onVisibilityChange);
+    };
+  }, [openSecret]);
+
+  // Actions
+  const setTitle = useCallback((nextTitle: string) => {
+    sessionRef.current?.listDoc.setTitle(nextTitle);
+  }, []);
+
+  const addTask = useCallback((taskTitle: string) => {
+    const trimmed = taskTitle.trim();
+    if (!trimmed) return;
+    sessionRef.current?.listDoc.addTask(trimmed);
+  }, []);
+
+  const toggleTask = useCallback((id: string) => {
+    sessionRef.current?.listDoc.toggleTask(id);
+  }, []);
+
+  const renameTask = useCallback((id: string, nextTitle: string) => {
+    const trimmed = nextTitle.trim();
+    if (!trimmed) return;
+    sessionRef.current?.listDoc.renameTask(id, trimmed);
+  }, []);
+
+  const deleteTask = useCallback((id: string) => {
+    sessionRef.current?.listDoc.deleteTask(id);
+  }, []);
+
+  const clearCompleted = useCallback(() => {
+    sessionRef.current?.listDoc.clearCompleted();
+  }, []);
+
+  const createNewList = useCallback(async () => {
+    const fresh = generateSecret();
+    await openSecret(fresh, { updateHash: true });
+  }, [openSecret]);
+
+  const switchToList = useCallback(
+    async (entry: ListIndexEntry) => {
+      if (entry.secret === sessionRef.current?.secret) return;
+      await openSecret(entry.secret, { updateHash: true });
+    },
+    [openSecret],
+  );
+
+  const openSecretInput = useCallback(
+    async (input: string): Promise<{ ok: true } | { ok: false; error: string }> => {
+      const secret = extractSecretFromInput(input);
+      if (!secret) {
+        return { ok: false, error: 'Paste a valid list link or #secret.' };
+      }
+      await openSecret(secret, { updateHash: true });
+      return { ok: true };
+    },
+    [openSecret],
+  );
+
+  const forgetList = useCallback(
+    async (id: string) => {
+      await deleteListEntry(id);
+      const remaining = await getAllLists();
+      setLists(remaining);
+      if (sessionRef.current?.listId === id) {
+        if (remaining.length > 0) {
+          await openSecret(remaining[0].secret, { updateHash: true });
+        } else {
+          await createNewList();
+        }
+      }
+    },
+    [createNewList, openSecret],
+  );
+
+  const addRelayUrl = useCallback(
+    (input: string): { ok: true } | { ok: false; error: string } => {
+      const result = validateRelayUrl(input);
+      if (!result.ok) return result;
+      if (relayUrlsRef.current.includes(result.url)) {
+        return { ok: false, error: 'That relay is already configured.' };
+      }
+      const next = [...relayUrlsRef.current, result.url];
+      setRelayUrls(next);
+      saveRelayUrls(next);
+      sessionRef.current?.nostr.setRelayUrls(next);
+      return { ok: true };
+    },
+    [],
+  );
+
+  const updateRelayUrl = useCallback(
+    (
+      previousUrl: string,
+      nextInput: string,
+    ): { ok: true } | { ok: false; error: string } => {
+      const result = validateRelayUrl(nextInput);
+      if (!result.ok) return result;
+      if (result.url === previousUrl) {
+        return { ok: true };
+      }
+      if (relayUrlsRef.current.includes(result.url)) {
+        return { ok: false, error: 'That relay is already configured.' };
+      }
+      const next = relayUrlsRef.current.map((u) => (u === previousUrl ? result.url : u));
+      setRelayUrls(next);
+      saveRelayUrls(next);
+      sessionRef.current?.nostr.setRelayUrls(next);
+      return { ok: true };
+    },
+    [],
+  );
+
+  const removeRelayUrl = useCallback((url: string) => {
+    const next = relayUrlsRef.current.filter((u) => u !== url);
+    setRelayUrls(next);
+    saveRelayUrls(next);
+    sessionRef.current?.nostr.setRelayUrls(next);
+  }, []);
+
+  return {
+    ready,
+    activeListId,
+    shareUrl: activeSecret ? buildShareUrl(activeSecret) : '',
+    title,
+    tasks,
+    lists,
+    isOnline,
+    peerCount,
+    relayUrls,
+    relayStatuses,
+    storageStatus,
+    setTitle,
+    addTask,
+    toggleTask,
+    renameTask,
+    deleteTask,
+    clearCompleted,
+    createNewList,
+    switchToList,
+    openSecretInput,
+    forgetList,
+    addRelayUrl,
+    updateRelayUrl,
+    removeRelayUrl,
+  };
+}

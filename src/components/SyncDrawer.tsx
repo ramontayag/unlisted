@@ -1,0 +1,356 @@
+import { useEffect, useState, type FormEvent } from 'react';
+import type { StoragePersistenceStatus } from '../storage/persist';
+import { SUGGESTED_PUBLIC_RELAYS } from '../storage/settings';
+import type { RelayStatus } from '../sync/types';
+import { Drawer } from './Drawer';
+
+export interface SyncDrawerProps {
+  open: boolean;
+  isOnline: boolean;
+  peerCount: number;
+  relayUrls: string[];
+  relayStatuses: RelayStatus[];
+  storageStatus: StoragePersistenceStatus;
+  onClose: () => void;
+  onAddRelay: (input: string) => { ok: true } | { ok: false; error: string };
+  onUpdateRelay: (
+    previousUrl: string,
+    nextInput: string,
+  ) => { ok: true } | { ok: false; error: string };
+  onRemoveRelay: (url: string) => void;
+}
+
+function relayLedClass(state: RelayStatus['state']): string {
+  if (state === 'connected') return 'led--emerald';
+  if (state === 'connecting') return 'led--amber';
+  return 'led--slate';
+}
+
+function relayStateLabel(state: RelayStatus['state']): string {
+  if (state === 'connected') return 'Connected';
+  if (state === 'connecting') return 'Connecting';
+  return 'Unreachable';
+}
+
+export function SyncDrawer({
+  open,
+  isOnline,
+  peerCount,
+  relayUrls,
+  relayStatuses,
+  storageStatus,
+  onClose,
+  onAddRelay,
+  onUpdateRelay,
+  onRemoveRelay,
+}: SyncDrawerProps) {
+  const [relaysOpen, setRelaysOpen] = useState(relayUrls.length > 0);
+  const [urlInput, setUrlInput] = useState('');
+  const [error, setError] = useState<string | null>(null);
+  const [editingUrl, setEditingUrl] = useState<string | null>(null);
+  const [editDraft, setEditDraft] = useState('');
+  const [editError, setEditError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (relayUrls.length > 0) {
+      setRelaysOpen(true);
+    }
+  }, [relayUrls.length]);
+
+  const statusMap = new Map(relayStatuses.map((s) => [s.url, s]));
+  const reachableCount = relayStatuses.filter((s) => s.state === 'connected').length;
+  const connectingCount = relayStatuses.filter((s) => s.state === 'connecting').length;
+
+  let backgroundSyncLabel = 'Off';
+  let backgroundSyncLed = 'led--slate';
+  if (relayUrls.length > 0) {
+    if (reachableCount > 0) {
+      backgroundSyncLabel = `On · ${reachableCount} ${reachableCount === 1 ? 'relay' : 'relays'}`;
+      backgroundSyncLed = 'led--emerald';
+    } else if (connectingCount > 0) {
+      backgroundSyncLabel = 'Connecting…';
+      backgroundSyncLed = 'led--amber';
+    } else {
+      backgroundSyncLabel = 'Unavailable';
+      backgroundSyncLed = 'led--slate';
+    }
+  }
+
+  const handleAdd = (e: FormEvent) => {
+    e.preventDefault();
+    setError(null);
+    const result = onAddRelay(urlInput);
+    if (!result.ok) {
+      setError(result.error);
+      return;
+    }
+    setUrlInput('');
+  };
+
+  const startEdit = (url: string) => {
+    setEditingUrl(url);
+    setEditDraft(url);
+    setEditError(null);
+  };
+
+  const cancelEdit = () => {
+    setEditingUrl(null);
+    setEditDraft('');
+    setEditError(null);
+  };
+
+  const handleSaveEdit = (e: FormEvent, previousUrl: string) => {
+    e.preventDefault();
+    setEditError(null);
+    const result = onUpdateRelay(previousUrl, editDraft);
+    if (!result.ok) {
+      setEditError(result.error);
+      return;
+    }
+    cancelEdit();
+  };
+
+  const remainingSuggestions = SUGGESTED_PUBLIC_RELAYS.filter(
+    (url) => !relayUrls.includes(url),
+  );
+
+  return (
+    <Drawer open={open} title="Sync" onClose={onClose}>
+      <div className="panel-section">
+        <div className="status-summary">
+          <div className="status-summary-row">
+            <span className="status-summary-key">Device</span>
+            <span className="status-summary-val">
+              <span
+                className={`led ${isOnline ? 'led--emerald' : 'led--slate'}`}
+                aria-hidden="true"
+              />
+              {isOnline ? 'Saved on this device' : 'Offline'}
+            </span>
+          </div>
+
+          <div className="status-summary-row">
+            <span className="status-summary-key">Live peers</span>
+            <span className="status-summary-val">
+              <span
+                className={`led ${peerCount > 0 ? 'led--emerald' : 'led--slate'}`}
+                aria-hidden="true"
+              />
+              {peerCount > 0 && (
+                <svg
+                  className="status-pill-person"
+                  width="13"
+                  height="13"
+                  viewBox="0 0 16 16"
+                  fill="none"
+                  aria-hidden="true"
+                >
+                  <circle cx="8" cy="5.25" r="2.75" stroke="currentColor" strokeWidth="1.5" />
+                  <path
+                    d="M3 13.5c.6-2.4 2.55-3.75 5-3.75s4.4 1.35 5 3.75"
+                    stroke="currentColor"
+                    strokeWidth="1.5"
+                    strokeLinecap="round"
+                  />
+                </svg>
+              )}
+              {peerCount === 0
+                ? '0 connected'
+                : `${peerCount} ${peerCount === 1 ? 'peer' : 'peers'} connected`}
+            </span>
+          </div>
+
+          <div className="status-summary-row">
+            <span className="status-summary-key">Background sync</span>
+            <span className="status-summary-val">
+              <span className={`led ${backgroundSyncLed}`} aria-hidden="true" />
+              {backgroundSyncLabel}
+            </span>
+          </div>
+        </div>
+
+        {storageStatus !== 'persisted' && (
+          <p className="helper-text">
+            Add to Home Screen to keep lists saved long-term.
+          </p>
+        )}
+      </div>
+
+      <div className="panel-section">
+        <button
+          type="button"
+          className="disclosure-toggle"
+          aria-expanded={relaysOpen}
+          onClick={() => setRelaysOpen((prev) => !prev)}
+        >
+          <span className="disclosure-title">
+            <span>Sync relays</span>
+            {relayUrls.length > 0 && <span className="btn-count">{relayUrls.length}</span>}
+          </span>
+          <svg
+            className={`disclosure-chevron${relaysOpen ? ' disclosure-chevron--open' : ''}`}
+            width="14"
+            height="14"
+            viewBox="0 0 12 12"
+            fill="none"
+            aria-hidden="true"
+          >
+            <path
+              d="M3 4.5 6 7.5 9 4.5"
+              stroke="currentColor"
+              strokeWidth="1.5"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+          </svg>
+        </button>
+
+        {relaysOpen && (
+          <div className="panel-section">
+            <form className="inline-form" onSubmit={handleAdd}>
+              <label htmlFor="relay-url-input" className="sr-only">
+                Relay WebSocket URL
+              </label>
+              <input
+                id="relay-url-input"
+                type="text"
+                inputMode="url"
+                enterKeyHint="done"
+                className="field-input field-input--mono"
+                placeholder="wss://relay.example.com"
+                value={urlInput}
+                onChange={(e) => {
+                  setUrlInput(e.target.value);
+                  if (error) setError(null);
+                }}
+                autoCapitalize="none"
+                autoCorrect="off"
+                spellCheck={false}
+              />
+              <button type="submit" className="btn-secondary btn-inline">
+                Add
+              </button>
+            </form>
+            {error && <p className="error-text">{error}</p>}
+
+            {relayUrls.length > 0 && (
+              <ul className="relay-list">
+                {relayUrls.map((url) => {
+                  const status = statusMap.get(url) ?? { url, state: 'connecting' as const };
+                  const isEditing = editingUrl === url;
+                  return (
+                    <li key={url} className="relay-row">
+                      {isEditing ? (
+                        <form
+                          className="relay-edit-form"
+                          onSubmit={(e) => handleSaveEdit(e, url)}
+                        >
+                          <label htmlFor={`edit-relay-${url}`} className="sr-only">
+                            Edit relay URL
+                          </label>
+                          <input
+                            id={`edit-relay-${url}`}
+                            type="text"
+                            inputMode="url"
+                            enterKeyHint="done"
+                            className="field-input field-input--mono"
+                            value={editDraft}
+                            onChange={(e) => {
+                              setEditDraft(e.target.value);
+                              if (editError) setEditError(null);
+                            }}
+                            onKeyDown={(e) => {
+                              if (e.key === 'Escape') cancelEdit();
+                            }}
+                            autoFocus
+                            autoCapitalize="none"
+                            autoCorrect="off"
+                            spellCheck={false}
+                          />
+                          <div className="relay-edit-actions">
+                            <button type="submit" className="btn-secondary btn-inline">
+                              Save
+                            </button>
+                            <button
+                              type="button"
+                              className="text-action"
+                              onClick={cancelEdit}
+                            >
+                              Cancel
+                            </button>
+                          </div>
+                          {editError && <p className="error-text">{editError}</p>}
+                        </form>
+                      ) : (
+                        <>
+                          <span
+                            className={`led ${relayLedClass(status.state)}`}
+                            aria-hidden="true"
+                          />
+                          <button
+                            type="button"
+                            className="relay-info-btn"
+                            onClick={() => startEdit(url)}
+                            title="Tap to edit relay URL"
+                          >
+                            <span className="relay-url">{url}</span>
+                            <span className="relay-state">{relayStateLabel(status.state)}</span>
+                          </button>
+                          <button
+                            type="button"
+                            className="relay-edit-btn"
+                            onClick={() => startEdit(url)}
+                            aria-label={`Edit relay ${url}`}
+                          >
+                            Edit
+                          </button>
+                          <button
+                            type="button"
+                            className="task-delete-btn"
+                            onClick={() => {
+                              if (editingUrl === url) cancelEdit();
+                              onRemoveRelay(url);
+                            }}
+                            aria-label={`Remove relay ${url}`}
+                          >
+                            ×
+                          </button>
+                        </>
+                      )}
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+
+            {remainingSuggestions.length > 0 && (
+              <div className="panel-section panel-subsection">
+                <span className="section-label">Public relays</span>
+                <div className="chip-row">
+                  {remainingSuggestions.map((url) => (
+                    <button
+                      key={url}
+                      type="button"
+                      className="btn-chip"
+                      onClick={() => {
+                        setError(null);
+                        onAddRelay(url);
+                      }}
+                    >
+                      + {url.replace('wss://', '')}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            <p className="helper-text">
+              Relays sync your lists even when devices aren&apos;t open at the same time.
+              Everything is encrypted before leaving your device.
+            </p>
+          </div>
+        )}
+      </div>
+    </Drawer>
+  );
+}

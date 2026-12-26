@@ -1,0 +1,287 @@
+{
+  "version": 1,
+  "profile": "css-variables",
+  "modes": {
+    "kind": "media"
+  },
+  "appearance": {
+    "initial": {
+      "navigation": "blended",
+      "grouping": "cards",
+      "surface": "outlined"
+    },
+    "navigation": {
+      "selector": ".app-header",
+      "background": "--bg-ground",
+      "border": "--line"
+    },
+    "cards": {
+      "selector": ".task-list, .switcher-list, .relay-list, .status-summary",
+      "background": "--bg-surface"
+    },
+    "groups": {
+      "selector": ".task-section, .panel-section"
+    }
+  },
+  "tokens": [
+    {
+      "variable": "--bg-ground",
+      "token": {
+        "light": "neutral-2",
+        "dark": "neutral-1"
+      },
+      "defined": {
+        "path": "src/styles/tokens.css",
+        "selector": ":root"
+      }
+    },
+    {
+      "variable": "--bg-surface",
+      "token": {
+        "light": "neutral-1",
+        "dark": "neutral-2"
+      },
+      "defined": {
+        "path": "src/styles/tokens.css",
+        "selector": ":root"
+      }
+    },
+    {
+      "variable": "--bg-well",
+      "token": {
+        "light": "neutral-4",
+        "dark": "neutral-3"
+      },
+      "defined": {
+        "path": "src/styles/tokens.css",
+        "selector": ":root"
+      }
+    },
+    {
+      "variable": "--bg-hover",
+      "token": {
+        "light": "neutral-3",
+        "dark": "neutral-4"
+      },
+      "defined": {
+        "path": "src/styles/tokens.css",
+        "selector": ":root"
+      }
+    },
+    {
+      "variable": "--ink-primary",
+      "token": "neutral-10",
+      "defined": {
+        "path": "src/styles/tokens.css",
+        "selector": ":root"
+      }
+    },
+    {
+      "variable": "--ink-secondary",
+      "token": "neutral-9",
+      "defined": {
+        "path": "src/styles/tokens.css",
+        "selector": ":root"
+      }
+    },
+    {
+      "variable": "--ink-muted",
+      "token": "neutral-7",
+      "defined": {
+        "path": "src/styles/tokens.css",
+        "selector": ":root"
+      }
+    },
+    {
+      "variable": "--ink-inverse",
+      "token": "neutral-1",
+      "defined": {
+        "path": "src/styles/tokens.css",
+        "selector": ":root"
+      }
+    },
+    {
+      "variable": "--line",
+      "token": "neutral-5",
+      "defined": {
+        "path": "src/styles/tokens.css",
+        "selector": ":root"
+      }
+    },
+    {
+      "variable": "--line-strong",
+      "token": "neutral-6",
+      "defined": {
+        "path": "src/styles/tokens.css",
+        "selector": ":root"
+      }
+    },
+    {
+      "variable": "--signal-orange",
+      "token": "color-1",
+      "defined": {
+        "path": "src/styles/tokens.css",
+        "selector": ":root"
+      }
+    },
+    {
+      "variable": "--signal-orange-hover",
+      "token": "color-1",
+      "defined": {
+        "path": "src/styles/tokens.css",
+        "selector": ":root"
+      }
+    },
+    {
+      "variable": "--signal-emerald",
+      "token": "success",
+      "defined": {
+        "path": "src/styles/tokens.css",
+        "selector": ":root"
+      }
+    },
+    {
+      "variable": "--signal-amber",
+      "token": "warning",
+      "defined": {
+        "path": "src/styles/tokens.css",
+        "selector": ":root"
+      }
+    },
+    {
+      "variable": "--signal-slate",
+      "token": "neutral-8",
+      "defined": {
+        "path": "src/styles/tokens.css",
+        "selector": ":root"
+      }
+    },
+    {
+      "variable": "--signal-danger",
+      "token": "error",
+      "defined": {
+        "path": "src/styles/tokens.css",
+        "selector": ":root"
+      }
+    },
+    {
+      "variable": "--backdrop",
+      "token": "neutral-10-translucent",
+      "defined": {
+        "path": "src/styles/tokens.css",
+        "selector": ":root"
+      }
+    },
+    {
+      "variable": "--font-sans",
+      "token": "font.body",
+      "defined": {
+        "path": "src/styles/tokens.css",
+        "selector": ":root"
+      }
+    },
+    {
+      "variable": "--font-mono",
+      "token": "font.data",
+      "defined": {
+        "path": "src/styles/tokens.css",
+        "selector": ":root"
+      }
+    },
+    {
+      "variable": "--space-1",
+      "token": "space.xs",
+      "defined": {
+        "path": "src/styles/tokens.css",
+        "selector": ":root"
+      }
+    },
+    {
+      "variable": "--space-2",
+      "token": "space.m",
+      "defined": {
+        "path": "src/styles/tokens.css",
+        "selector": ":root"
+      }
+    },
+    {
+      "variable": "--space-3",
+      "token": "space.l",
+      "defined": {
+        "path": "src/styles/tokens.css",
+        "selector": ":root"
+      }
+    },
+    {
+      "variable": "--space-4",
+      "token": "space.xl",
+      "defined": {
+        "path": "src/styles/tokens.css",
+        "selector": ":root"
+      }
+    },
+    {
+      "variable": "--space-5",
+      "token": "space.xxl",
+      "defined": {
+        "path": "src/styles/tokens.css",
+        "selector": ":root"
+      }
+    },
+    {
+      "variable": "--space-6",
+      "token": "space.xxl",
+      "defined": {
+        "path": "src/styles/tokens.css",
+        "selector": ":root"
+      },
+      "derive": {
+        "scale": 1
+      }
+    },
+    {
+      "variable": "--space-8",
+      "token": "space.xxl",
+      "defined": {
+        "path": "src/styles/tokens.css",
+        "selector": ":root"
+      },
+      "derive": {
+        "scale": 1.3333333333333333
+      }
+    },
+    {
+      "variable": "--radius-sm",
+      "token": "radius.xs",
+      "defined": {
+        "path": "src/styles/tokens.css",
+        "selector": ":root"
+      }
+    },
+    {
+      "variable": "--radius-md",
+      "token": "radius.s",
+      "defined": {
+        "path": "src/styles/tokens.css",
+        "selector": ":root"
+      }
+    },
+    {
+      "variable": "--radius-lg",
+      "token": "radius.l",
+      "defined": {
+        "path": "src/styles/tokens.css",
+        "selector": ":root"
+      }
+    },
+    {
+      "variable": "--radius-pill",
+      "token": "radius.full",
+      "defined": {
+        "path": "src/styles/tokens.css",
+        "selector": ":root"
+      }
+    }
+  ],
+  "fixed": []
+}

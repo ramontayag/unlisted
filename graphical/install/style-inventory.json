@@ -1,0 +1,2920 @@
+{
+  "format": "graphical-app-styles-v1",
+  "appName": "Unlisted",
+  "roots": [
+    "src"
+  ],
+  "coverage": [],
+  "files": [
+    {
+      "path": "src/App.tsx",
+      "hash": "7ae3181f2a074c0188acf0dbe00249dd21fe0f3900b27479c07a6b1ebbb01e44"
+    },
+    {
+      "path": "src/components/Drawer.tsx",
+      "hash": "841252040cbf227e42d214a49c3878d28fadb6494a4025096dcb1fe5b7c40604"
+    },
+    {
+      "path": "src/components/Header.tsx",
+      "hash": "ba8f4fd38ffbaf2a6539e0fd9ea5e54ebed256d94a020abe2fb79e259e46f6be"
+    },
+    {
+      "path": "src/components/ListsDrawer.tsx",
+      "hash": "fc907729f5a7a950ed781ddad74baa1c8fd406123ef55ec9ddd4886a1d1c2e87"
+    },
+    {
+      "path": "src/components/ShareDrawer.tsx",
+      "hash": "427f5cfe1c0710eb4c9aba642bb0afe3d4a9737ce946f81381dca406cb0be875"
+    },
+    {
+      "path": "src/components/SyncDrawer.tsx",
+      "hash": "7e277511e317b7a5f8781e13d650d7bf5de33d3c8e450b64f6b9bd6f3823c8ff"
+    },
+    {
+      "path": "src/components/TaskComposer.tsx",
+      "hash": "cd71f1c0382b00f60cec842fa1fb9d2a4c9a3b59b2b00fb530386fb4d8482812"
+    },
+    {
+      "path": "src/components/TaskList.tsx",
+      "hash": "00e84e7feab56c0939bcc09afb421c0fcf74b44f5f597c3ace3f185de050beb5"
+    },
+    {
+      "path": "src/components/TaskRow.tsx",
+      "hash": "64ffe308c80f2305580c02724db5c069419613bc188ca5795e39b3de85ac1ae9"
+    },
+    {
+      "path": "src/crdt/listDoc.ts",
+      "hash": "6e13b176fff554e47e3aa685c3bd4e68882016dfacd80ad27bd95db1c7e989e7"
+    },
+    {
+      "path": "src/crypto/keys.ts",
+      "hash": "a5b0986260e5c58897e587007f0cccf5e2ececb3126a4eb71048f726d0d088bb"
+    },
+    {
+      "path": "src/crypto/payload.ts",
+      "hash": "c613f8e351414440630e01eb2543920fdb91d22cac92c685598cfd4cb5bff000"
+    },
+    {
+      "path": "src/crypto/secret.ts",
+      "hash": "7fd4bf60c5413a6ed909573fc6ff35a483e4dc0b01c1f0c4fb5d5b7a1bf66f3e"
+    },
+    {
+      "path": "src/main.tsx",
+      "hash": "3518e772a7999a0468d54f8942c1a7e68952a746e768c235ab065dc0ef249df3"
+    },
+    {
+      "path": "src/sharing/nfc.ts",
+      "hash": "ebefff9491f4d5de6b3c89dd9db6e4c966c657f09b296e3eea6481cadfdab965"
+    },
+    {
+      "path": "src/sharing/qr.ts",
+      "hash": "5d62759386c5aef7a90bd8166e7d665cb6062f99cb5beca05c31215e53a538b8"
+    },
+    {
+      "path": "src/state/useUnlistedApp.ts",
+      "hash": "4bba75610883c154b593089d5ba16916717b82dd3910d3da1b03b58ac273fd66"
+    },
+    {
+      "path": "src/storage/listIndex.ts",
+      "hash": "40ce77c6e244336a0b2524f8d9c32a90e6ce91ac6dea08cfdbf8206b2332348a"
+    },
+    {
+      "path": "src/storage/persist.ts",
+      "hash": "5c87fb5dea11dc75d659783bc580e1b1300ac62cc20a5f9de464356b8ddc1384"
+    },
+    {
+      "path": "src/storage/settings.ts",
+      "hash": "8188236b15f4aabdeac9d277fdf87decb3463206c670942ea83aa0d3c2c328bf"
+    },
+    {
+      "path": "src/styles/app.css",
+      "hash": "2629e7267cd00e6625b3e7614d1ed8628516ea880dd3a24cf89fd54930915cc9"
+    },
+    {
+      "path": "src/styles/tokens.css",
+      "hash": "ccdb4735f567a14ed218f4df44dade31e184ef826d3e0e131179142abc262767"
+    },
+    {
+      "path": "src/sync/bridge.ts",
+      "hash": "022bb3623158416cb9e996465fefdc563de84cae6ecaf8f9bea59379466de190"
+    },
+    {
+      "path": "src/sync/nostrTransport.ts",
+      "hash": "eccc932e057e0d1da1dd3452deab39524200033c72343308b623682f3a211887"
+    },
+    {
+      "path": "src/sync/types.ts",
+      "hash": "6eff750e92cfeb163b87ca094902074305756c4826adfbf0bf073941d0873b14"
+    },
+    {
+      "path": "src/sync/webrtcTransport.ts",
+      "hash": "33d1924ed407c15af55faa8db6f126b0f1c596178cd7ac17893177acafe82685"
+    }
+  ],
+  "values": [
+    {
+      "family": "border-width",
+      "value": "2px",
+      "number": 2,
+      "preserve": true,
+      "uses": [
+        {
+          "path": "src/styles/app.css",
+          "line": 44,
+          "text": ":focus-visible {outline:2px solid var(--signal-orange)}",
+          "property": "outline"
+        }
+      ]
+    },
+    {
+      "family": "color",
+      "value": "#FFFFFF",
+      "preserve": true,
+      "role": ":background",
+      "uses": [
+        {
+          "path": "src/styles/app.css",
+          "line": 842,
+          "text": ".qr-frame {background:#FFFFFF}",
+          "property": "background"
+        }
+      ]
+    },
+    {
+      "family": "color",
+      "value": "inherit",
+      "preserve": true,
+      "role": ":foreground",
+      "uses": [
+        {
+          "path": "src/styles/app.css",
+          "line": 28,
+          "text": "button,input,textarea {color:inherit}",
+          "property": "color"
+        }
+      ]
+    },
+    {
+      "family": "color",
+      "value": "none",
+      "preserve": false,
+      "role": ":background",
+      "uses": [
+        {
+          "path": "src/styles/app.css",
+          "line": 33,
+          "text": "button {background:none}",
+          "property": "background"
+        }
+      ]
+    },
+    {
+      "family": "color",
+      "value": "transparent",
+      "preserve": false,
+      "role": ":background",
+      "uses": [
+        {
+          "path": "src/styles/app.css",
+          "line": 201,
+          "text": ".list-title-input {background:transparent}",
+          "property": "background"
+        },
+        {
+          "path": "src/styles/app.css",
+          "line": 236,
+          "text": ".progress-track {background:transparent}",
+          "property": "background"
+        }
+      ]
+    },
+    {
+      "family": "color",
+      "value": "var(--border-l)",
+      "preserve": true,
+      "role": ":stroke",
+      "uses": [
+        {
+          "path": "src/styles/app.css",
+          "line": 354,
+          "text": ".task-check {border:var(--border-l) solid var(--line-strong)}",
+          "property": "border"
+        }
+      ]
+    },
+    {
+      "family": "color",
+      "value": "var(--border-m)",
+      "preserve": true,
+      "role": ":stroke",
+      "uses": [
+        {
+          "path": "src/styles/app.css",
+          "line": 73,
+          "text": ".app-header {border-bottom:var(--border-m) solid var(--line)}",
+          "property": "border-bottom"
+        },
+        {
+          "path": "src/styles/app.css",
+          "line": 107,
+          "text": ".icon-btn {border:var(--border-m) solid var(--line)}",
+          "property": "border"
+        },
+        {
+          "path": "src/styles/app.css",
+          "line": 139,
+          "text": ".status-pill {border:var(--border-m) solid var(--line)}",
+          "property": "border"
+        },
+        {
+          "path": "src/styles/app.css",
+          "line": 199,
+          "text": ".list-title-input {border:var(--border-m) solid transparent}",
+          "property": "border"
+        },
+        {
+          "path": "src/styles/app.css",
+          "line": 271,
+          "text": ".composer-input {border:var(--border-m) solid var(--line)}",
+          "property": "border"
+        },
+        {
+          "path": "src/styles/app.css",
+          "line": 323,
+          "text": ".task-list {border:var(--border-m) solid var(--line)}",
+          "property": "border"
+        },
+        {
+          "path": "src/styles/app.css",
+          "line": 334,
+          "text": ".task-row {border-bottom:var(--border-m) solid var(--line)}",
+          "property": "border-bottom"
+        },
+        {
+          "path": "src/styles/app.css",
+          "line": 403,
+          "text": ".task-edit-input {border:var(--border-m) solid var(--signal-orange)}",
+          "property": "border"
+        },
+        {
+          "path": "src/styles/app.css",
+          "line": 465,
+          "text": ".empty-state {border:var(--border-m) dashed var(--line-strong)}",
+          "property": "border"
+        },
+        {
+          "path": "src/styles/app.css",
+          "line": 544,
+          "text": ".drawer-panel {border-top:var(--border-m) solid var(--line-strong)}",
+          "property": "border-top"
+        },
+        {
+          "path": "src/styles/app.css",
+          "line": 563,
+          "text": ".drawer-panel {border-left:var(--border-m) solid var(--line-strong)}",
+          "property": "border-left"
+        },
+        {
+          "path": "src/styles/app.css",
+          "line": 589,
+          "text": ".drawer-header {border-bottom:var(--border-m) solid var(--line)}",
+          "property": "border-bottom"
+        },
+        {
+          "path": "src/styles/app.css",
+          "line": 606,
+          "text": ".drawer-close {border:var(--border-m) solid var(--line)}",
+          "property": "border"
+        },
+        {
+          "path": "src/styles/app.css",
+          "line": 664,
+          "text": ".btn-secondary {border:var(--border-m) solid var(--line-strong)}",
+          "property": "border"
+        },
+        {
+          "path": "src/styles/app.css",
+          "line": 683,
+          "text": ".btn-chip {border:var(--border-m) solid var(--line)}",
+          "property": "border"
+        },
+        {
+          "path": "src/styles/app.css",
+          "line": 702,
+          "text": ".field-input {border:var(--border-m) solid var(--line)}",
+          "property": "border"
+        },
+        {
+          "path": "src/styles/app.css",
+          "line": 760,
+          "text": ".switcher-list {border:var(--border-m) solid var(--line)}",
+          "property": "border"
+        },
+        {
+          "path": "src/styles/app.css",
+          "line": 768,
+          "text": ".switcher-item {border-bottom:var(--border-m) solid var(--line)}",
+          "property": "border-bottom"
+        },
+        {
+          "path": "src/styles/app.css",
+          "line": 840,
+          "text": ".qr-frame {border:var(--border-m) solid var(--line)}",
+          "property": "border"
+        },
+        {
+          "path": "src/styles/app.css",
+          "line": 856,
+          "text": ".share-url-box {border:var(--border-m) solid var(--line)}",
+          "property": "border"
+        },
+        {
+          "path": "src/styles/app.css",
+          "line": 886,
+          "text": ".telemetry-grid {border:var(--border-m) solid var(--line)}",
+          "property": "border"
+        },
+        {
+          "path": "src/styles/app.css",
+          "line": 926,
+          "text": ".relay-list {border:var(--border-m) solid var(--line)}",
+          "property": "border"
+        },
+        {
+          "path": "src/styles/app.css",
+          "line": 936,
+          "text": ".relay-row {border-bottom:var(--border-m) solid var(--line)}",
+          "property": "border-bottom"
+        }
+      ]
+    },
+    {
+      "family": "color",
+      "value": "var(--color-1)",
+      "preserve": true,
+      "role": ":stroke",
+      "uses": [
+        {
+          "path": "src/styles/app.css",
+          "line": 44,
+          "text": ":focus-visible {outline:2px solid var(--signal-orange)}",
+          "property": "outline"
+        },
+        {
+          "path": "src/styles/app.css",
+          "line": 218,
+          "text": ".list-title-input:focus {border-color:var(--signal-orange)}",
+          "property": "border-color"
+        },
+        {
+          "path": "src/styles/app.css",
+          "line": 284,
+          "text": ".composer-input:focus {border-color:var(--signal-orange)}",
+          "property": "border-color"
+        },
+        {
+          "path": "src/styles/app.css",
+          "line": 717,
+          "text": ".field-input:focus {border-color:var(--signal-orange)}",
+          "property": "border-color"
+        }
+      ]
+    },
+    {
+      "family": "color",
+      "value": "var(--color-1)",
+      "preserve": true,
+      "role": ":background",
+      "uses": [
+        {
+          "path": "src/styles/app.css",
+          "line": 179,
+          "text": ".led--orange {background:var(--signal-orange)}",
+          "property": "background"
+        },
+        {
+          "path": "src/styles/app.css",
+          "line": 295,
+          "text": ".composer-submit {background:var(--signal-orange)}",
+          "property": "background"
+        },
+        {
+          "path": "src/styles/app.css",
+          "line": 305,
+          "text": ".composer-submit:hover:not(:disabled) {background:var(--signal-orange-hover)}",
+          "property": "background"
+        },
+        {
+          "path": "src/styles/app.css",
+          "line": 490,
+          "text": ".empty-mark span:first-child {background:var(--signal-orange)}",
+          "property": "background"
+        },
+        {
+          "path": "src/styles/app.css",
+          "line": 644,
+          "text": ".btn-primary {background:var(--signal-orange)}",
+          "property": "background"
+        },
+        {
+          "path": "src/styles/app.css",
+          "line": 654,
+          "text": ".btn-primary:hover:not(:disabled) {background:var(--signal-orange-hover)}",
+          "property": "background"
+        }
+      ]
+    },
+    {
+      "family": "color",
+      "value": "var(--error)",
+      "preserve": true,
+      "role": ":foreground",
+      "uses": [
+        {
+          "path": "src/styles/app.css",
+          "line": 426,
+          "text": ".task-delete-btn:hover {color:var(--signal-danger)}",
+          "property": "color"
+        },
+        {
+          "path": "src/styles/app.css",
+          "line": 830,
+          "text": ".switcher-remove:hover {color:var(--signal-danger)}",
+          "property": "color"
+        }
+      ]
+    },
+    {
+      "family": "color",
+      "value": "var(--error)",
+      "preserve": true,
+      "role": "error:foreground",
+      "uses": [
+        {
+          "path": "src/styles/app.css",
+          "line": 744,
+          "text": ".error-text {color:var(--signal-danger)}",
+          "property": "color"
+        }
+      ]
+    },
+    {
+      "family": "color",
+      "value": "var(--neutral-1)",
+      "preserve": true,
+      "role": ":background",
+      "uses": [
+        {
+          "path": "src/styles/app.css",
+          "line": 109,
+          "text": ".icon-btn {background:var(--bg-surface)}",
+          "property": "background"
+        },
+        {
+          "path": "src/styles/app.css",
+          "line": 141,
+          "text": ".status-pill {background:var(--bg-surface)}",
+          "property": "background"
+        },
+        {
+          "path": "src/styles/app.css",
+          "line": 219,
+          "text": ".list-title-input:focus {background:var(--bg-surface)}",
+          "property": "background"
+        },
+        {
+          "path": "src/styles/app.css",
+          "line": 283,
+          "text": ".composer-input:focus {background:var(--bg-surface)}",
+          "property": "background"
+        },
+        {
+          "path": "src/styles/app.css",
+          "line": 322,
+          "text": ".task-list {background:var(--bg-surface)}",
+          "property": "background"
+        },
+        {
+          "path": "src/styles/app.css",
+          "line": 356,
+          "text": ".task-check {background:var(--bg-surface)}",
+          "property": "background"
+        },
+        {
+          "path": "src/styles/app.css",
+          "line": 405,
+          "text": ".task-edit-input {background:var(--bg-surface)}",
+          "property": "background"
+        },
+        {
+          "path": "src/styles/app.css",
+          "line": 543,
+          "text": ".drawer-panel {background:var(--bg-surface)}",
+          "property": "background"
+        },
+        {
+          "path": "src/styles/app.css",
+          "line": 666,
+          "text": ".btn-secondary {background:var(--bg-surface)}",
+          "property": "background"
+        },
+        {
+          "path": "src/styles/app.css",
+          "line": 718,
+          "text": ".field-input:focus {background:var(--bg-surface)}",
+          "property": "background"
+        },
+        {
+          "path": "src/styles/app.css",
+          "line": 892,
+          "text": ".telemetry-cell {background:var(--bg-surface)}",
+          "property": "background"
+        }
+      ]
+    },
+    {
+      "family": "color",
+      "value": "var(--neutral-1)",
+      "preserve": true,
+      "role": ":foreground",
+      "uses": [
+        {
+          "path": "src/styles/app.css",
+          "line": 296,
+          "text": ".composer-submit {color:var(--neutral-1)}",
+          "property": "color"
+        },
+        {
+          "path": "src/styles/app.css",
+          "line": 357,
+          "text": ".task-check {color:var(--neutral-1)}",
+          "property": "color"
+        },
+        {
+          "path": "src/styles/app.css",
+          "line": 645,
+          "text": ".btn-primary {color:var(--neutral-1)}",
+          "property": "color"
+        }
+      ]
+    },
+    {
+      "family": "color",
+      "value": "var(--neutral-2)",
+      "preserve": true,
+      "role": ":background",
+      "uses": [
+        {
+          "path": "src/styles/app.css",
+          "line": 13,
+          "text": "html,body {background:var(--bg-ground)}",
+          "property": "background"
+        },
+        {
+          "path": "src/styles/app.css",
+          "line": 72,
+          "text": ".app-header {background:var(--bg-ground)}",
+          "property": "background"
+        },
+        {
+          "path": "src/styles/app.css",
+          "line": 685,
+          "text": ".btn-chip {background:var(--bg-ground)}",
+          "property": "background"
+        }
+      ]
+    },
+    {
+      "family": "color",
+      "value": "var(--neutral-3)",
+      "preserve": true,
+      "role": ":background",
+      "uses": [
+        {
+          "path": "src/styles/app.css",
+          "line": 119,
+          "text": ".icon-btn:hover {background:var(--bg-hover)}",
+          "property": "background"
+        },
+        {
+          "path": "src/styles/app.css",
+          "line": 154,
+          "text": ".status-pill:hover {background:var(--bg-hover)}",
+          "property": "background"
+        },
+        {
+          "path": "src/styles/app.css",
+          "line": 343,
+          "text": ".task-row:hover {background:var(--bg-hover)}",
+          "property": "background"
+        },
+        {
+          "path": "src/styles/app.css",
+          "line": 676,
+          "text": ".btn-secondary:hover:not(:disabled) {background:var(--bg-hover)}",
+          "property": "background"
+        },
+        {
+          "path": "src/styles/app.css",
+          "line": 787,
+          "text": ".switcher-item-btn:hover {background:var(--bg-hover)}",
+          "property": "background"
+        }
+      ]
+    },
+    {
+      "family": "color",
+      "value": "var(--neutral-4)",
+      "preserve": true,
+      "role": ":background",
+      "uses": [
+        {
+          "path": "src/styles/app.css",
+          "line": 270,
+          "text": ".composer-input {background:var(--bg-well)}",
+          "property": "background"
+        },
+        {
+          "path": "src/styles/app.css",
+          "line": 427,
+          "text": ".task-delete-btn:hover {background:var(--bg-well)}",
+          "property": "background"
+        },
+        {
+          "path": "src/styles/app.css",
+          "line": 459,
+          "text": ".text-action:hover {background:var(--bg-well)}",
+          "property": "background"
+        },
+        {
+          "path": "src/styles/app.css",
+          "line": 616,
+          "text": ".drawer-close:hover {background:var(--bg-well)}",
+          "property": "background"
+        },
+        {
+          "path": "src/styles/app.css",
+          "line": 704,
+          "text": ".field-input {background:var(--bg-well)}",
+          "property": "background"
+        },
+        {
+          "path": "src/styles/app.css",
+          "line": 831,
+          "text": ".switcher-remove:hover {background:var(--bg-well)}",
+          "property": "background"
+        },
+        {
+          "path": "src/styles/app.css",
+          "line": 858,
+          "text": ".share-url-box {background:var(--bg-well)}",
+          "property": "background"
+        }
+      ]
+    },
+    {
+      "family": "color",
+      "value": "var(--neutral-5)",
+      "preserve": true,
+      "role": ":stroke",
+      "uses": [
+        {
+          "path": "src/styles/app.css",
+          "line": 213,
+          "text": ".list-title-input:hover {border-color:var(--line)}",
+          "property": "border-color"
+        }
+      ]
+    },
+    {
+      "family": "color",
+      "value": "var(--neutral-5)",
+      "preserve": true,
+      "role": ":background",
+      "uses": [
+        {
+          "path": "src/styles/app.css",
+          "line": 885,
+          "text": ".telemetry-grid {background:var(--line)}",
+          "property": "background"
+        }
+      ]
+    },
+    {
+      "family": "color",
+      "value": "var(--neutral-6)",
+      "preserve": true,
+      "role": ":stroke",
+      "uses": [
+        {
+          "path": "src/styles/app.css",
+          "line": 120,
+          "text": ".icon-btn:hover {border-color:var(--line-strong)}",
+          "property": "border-color"
+        },
+        {
+          "path": "src/styles/app.css",
+          "line": 153,
+          "text": ".status-pill:hover {border-color:var(--line-strong)}",
+          "property": "border-color"
+        },
+        {
+          "path": "src/styles/app.css",
+          "line": 694,
+          "text": ".btn-chip:hover {border-color:var(--line-strong)}",
+          "property": "border-color"
+        }
+      ]
+    },
+    {
+      "family": "color",
+      "value": "var(--neutral-6)",
+      "preserve": true,
+      "role": ":background",
+      "uses": [
+        {
+          "path": "src/styles/app.css",
+          "line": 486,
+          "text": ".empty-mark span {background:var(--line-strong)}",
+          "property": "background"
+        }
+      ]
+    },
+    {
+      "family": "color",
+      "value": "var(--neutral-7)",
+      "preserve": true,
+      "role": ":foreground",
+      "uses": [
+        {
+          "path": "src/styles/app.css",
+          "line": 228,
+          "text": ".progress-counter {color:var(--ink-muted)}",
+          "property": "color"
+        },
+        {
+          "path": "src/styles/app.css",
+          "line": 278,
+          "text": ".composer-input::placeholder {color:var(--ink-muted)}",
+          "property": "color"
+        },
+        {
+          "path": "src/styles/app.css",
+          "line": 393,
+          "text": ".task-title-btn--done {color:var(--ink-muted)}",
+          "property": "color"
+        },
+        {
+          "path": "src/styles/app.css",
+          "line": 418,
+          "text": ".task-delete-btn {color:var(--ink-muted)}",
+          "property": "color"
+        },
+        {
+          "path": "src/styles/app.css",
+          "line": 524,
+          "text": ".app-footer {color:var(--ink-muted)}",
+          "property": "color"
+        },
+        {
+          "path": "src/styles/app.css",
+          "line": 814,
+          "text": ".switcher-time {color:var(--ink-muted)}",
+          "property": "color"
+        },
+        {
+          "path": "src/styles/app.css",
+          "line": 823,
+          "text": ".switcher-remove {color:var(--ink-muted)}",
+          "property": "color"
+        },
+        {
+          "path": "src/styles/app.css",
+          "line": 905,
+          "text": ".telemetry-label {color:var(--ink-muted)}",
+          "property": "color"
+        },
+        {
+          "path": "src/styles/app.css",
+          "line": 968,
+          "text": ".relay-state {color:var(--ink-muted)}",
+          "property": "color"
+        }
+      ]
+    },
+    {
+      "family": "color",
+      "value": "var(--neutral-8)",
+      "preserve": true,
+      "role": ":background",
+      "uses": [
+        {
+          "path": "src/styles/app.css",
+          "line": 162,
+          "text": ".led {background:var(--signal-slate)}",
+          "property": "background"
+        },
+        {
+          "path": "src/styles/app.css",
+          "line": 175,
+          "text": ".led--slate {background:var(--signal-slate)}",
+          "property": "background"
+        }
+      ]
+    },
+    {
+      "family": "color",
+      "value": "var(--neutral-9)",
+      "preserve": true,
+      "role": ":foreground",
+      "uses": [
+        {
+          "path": "src/styles/app.css",
+          "line": 129,
+          "text": ".btn-count {color:var(--ink-secondary)}",
+          "property": "color"
+        },
+        {
+          "path": "src/styles/app.css",
+          "line": 147,
+          "text": ".status-pill {color:var(--ink-secondary)}",
+          "property": "color"
+        },
+        {
+          "path": "src/styles/app.css",
+          "line": 444,
+          "text": ".section-label {color:var(--ink-secondary)}",
+          "property": "color"
+        },
+        {
+          "path": "src/styles/app.css",
+          "line": 452,
+          "text": ".text-action {color:var(--ink-secondary)}",
+          "property": "color"
+        },
+        {
+          "path": "src/styles/app.css",
+          "line": 508,
+          "text": ".empty-copy {color:var(--ink-secondary)}",
+          "property": "color"
+        },
+        {
+          "path": "src/styles/app.css",
+          "line": 608,
+          "text": ".drawer-close {color:var(--ink-secondary)}",
+          "property": "color"
+        },
+        {
+          "path": "src/styles/app.css",
+          "line": 690,
+          "text": ".btn-chip {color:var(--ink-secondary)}",
+          "property": "color"
+        },
+        {
+          "path": "src/styles/app.css",
+          "line": 736,
+          "text": ".helper-text {color:var(--ink-secondary)}",
+          "property": "color"
+        },
+        {
+          "path": "src/styles/app.css",
+          "line": 863,
+          "text": ".share-url-box {color:var(--ink-secondary)}",
+          "property": "color"
+        },
+        {
+          "path": "src/styles/app.css",
+          "line": 877,
+          "text": ".nfc-meter {color:var(--ink-secondary)}",
+          "property": "color"
+        }
+      ]
+    },
+    {
+      "family": "color",
+      "value": "var(--neutral-9)",
+      "preserve": true,
+      "role": ":stroke",
+      "uses": [
+        {
+          "path": "src/styles/app.css",
+          "line": 677,
+          "text": ".btn-secondary:hover:not(:disabled) {border-color:var(--ink-secondary)}",
+          "property": "border-color"
+        }
+      ]
+    },
+    {
+      "family": "color",
+      "value": "var(--neutral-10-translucent)",
+      "preserve": true,
+      "role": ":background",
+      "uses": [
+        {
+          "path": "src/styles/app.css",
+          "line": 532,
+          "text": ".drawer-backdrop {background:var(--backdrop)}",
+          "property": "background"
+        }
+      ]
+    },
+    {
+      "family": "color",
+      "value": "var(--neutral-10)",
+      "preserve": true,
+      "role": ":foreground",
+      "uses": [
+        {
+          "path": "src/styles/app.css",
+          "line": 14,
+          "text": "html,body {color:var(--ink-primary)}",
+          "property": "color"
+        },
+        {
+          "path": "src/styles/app.css",
+          "line": 110,
+          "text": ".icon-btn {color:var(--ink-primary)}",
+          "property": "color"
+        },
+        {
+          "path": "src/styles/app.css",
+          "line": 209,
+          "text": ".list-title-input {color:var(--ink-primary)}",
+          "property": "color"
+        },
+        {
+          "path": "src/styles/app.css",
+          "line": 273,
+          "text": ".composer-input {color:var(--ink-primary)}",
+          "property": "color"
+        },
+        {
+          "path": "src/styles/app.css",
+          "line": 389,
+          "text": ".task-title-btn {color:var(--ink-primary)}",
+          "property": "color"
+        },
+        {
+          "path": "src/styles/app.css",
+          "line": 406,
+          "text": ".task-edit-input {color:var(--ink-primary)}",
+          "property": "color"
+        },
+        {
+          "path": "src/styles/app.css",
+          "line": 458,
+          "text": ".text-action:hover {color:var(--ink-primary)}",
+          "property": "color"
+        },
+        {
+          "path": "src/styles/app.css",
+          "line": 499,
+          "text": ".empty-title {color:var(--ink-primary)}",
+          "property": "color"
+        },
+        {
+          "path": "src/styles/app.css",
+          "line": 615,
+          "text": ".drawer-close:hover {color:var(--ink-primary)}",
+          "property": "color"
+        },
+        {
+          "path": "src/styles/app.css",
+          "line": 667,
+          "text": ".btn-secondary {color:var(--ink-primary)}",
+          "property": "color"
+        },
+        {
+          "path": "src/styles/app.css",
+          "line": 695,
+          "text": ".btn-chip:hover {color:var(--ink-primary)}",
+          "property": "color"
+        },
+        {
+          "path": "src/styles/app.css",
+          "line": 705,
+          "text": ".field-input {color:var(--ink-primary)}",
+          "property": "color"
+        },
+        {
+          "path": "src/styles/app.css",
+          "line": 803,
+          "text": ".switcher-name {color:var(--ink-primary)}",
+          "property": "color"
+        },
+        {
+          "path": "src/styles/app.css",
+          "line": 918,
+          "text": ".telemetry-value {color:var(--ink-primary)}",
+          "property": "color"
+        },
+        {
+          "path": "src/styles/app.css",
+          "line": 956,
+          "text": ".relay-url {color:var(--ink-primary)}",
+          "property": "color"
+        }
+      ]
+    },
+    {
+      "family": "color",
+      "value": "var(--neutral-10)",
+      "preserve": true,
+      "role": ":stroke",
+      "uses": [
+        {
+          "path": "src/styles/app.css",
+          "line": 362,
+          "text": ".task-check:hover {border-color:var(--ink-primary)}",
+          "property": "border-color"
+        }
+      ]
+    },
+    {
+      "family": "color",
+      "value": "var(--success)",
+      "preserve": true,
+      "role": ":background",
+      "uses": [
+        {
+          "path": "src/styles/app.css",
+          "line": 166,
+          "text": ".led--emerald {background:var(--signal-emerald)}",
+          "property": "background"
+        },
+        {
+          "path": "src/styles/app.css",
+          "line": 242,
+          "text": ".progress-fill {background:var(--signal-emerald)}",
+          "property": "background"
+        },
+        {
+          "path": "src/styles/app.css",
+          "line": 366,
+          "text": ".task-check--done {background:var(--signal-emerald)}",
+          "property": "background"
+        }
+      ]
+    },
+    {
+      "family": "color",
+      "value": "var(--success)",
+      "preserve": true,
+      "role": ":stroke",
+      "uses": [
+        {
+          "path": "src/styles/app.css",
+          "line": 367,
+          "text": ".task-check--done {border-color:var(--signal-emerald)}",
+          "property": "border-color"
+        }
+      ]
+    },
+    {
+      "family": "color",
+      "value": "var(--success)",
+      "preserve": true,
+      "role": "success:foreground",
+      "uses": [
+        {
+          "path": "src/styles/app.css",
+          "line": 752,
+          "text": ".success-text {color:var(--signal-emerald)}",
+          "property": "color"
+        }
+      ]
+    },
+    {
+      "family": "color",
+      "value": "var(--warning)",
+      "preserve": true,
+      "role": ":background",
+      "uses": [
+        {
+          "path": "src/styles/app.css",
+          "line": 170,
+          "text": ".led--amber {background:var(--signal-amber)}",
+          "property": "background"
+        }
+      ]
+    },
+    {
+      "family": "font-family",
+      "value": "inherit",
+      "preserve": true,
+      "uses": [
+        {
+          "path": "src/styles/app.css",
+          "line": 26,
+          "text": "button,input,textarea {font-family:inherit}",
+          "property": "font-family"
+        }
+      ]
+    },
+    {
+      "family": "font-family",
+      "value": "var(--font-body)",
+      "preserve": true,
+      "uses": [
+        {
+          "path": "src/styles/app.css",
+          "line": 15,
+          "text": "html,body {font-family:var(--font-body)}",
+          "property": "font-family"
+        }
+      ]
+    },
+    {
+      "family": "font-family",
+      "value": "var(--font-data)",
+      "preserve": true,
+      "uses": [
+        {
+          "path": "src/styles/app.css",
+          "line": 124,
+          "text": ".btn-count {font-family:var(--font-data)}",
+          "property": "font-family"
+        },
+        {
+          "path": "src/styles/app.css",
+          "line": 142,
+          "text": ".status-pill {font-family:var(--font-data)}",
+          "property": "font-family"
+        },
+        {
+          "path": "src/styles/app.css",
+          "line": 223,
+          "text": ".progress-counter {font-family:var(--font-data)}",
+          "property": "font-family"
+        },
+        {
+          "path": "src/styles/app.css",
+          "line": 438,
+          "text": ".section-label {font-family:var(--font-data)}",
+          "property": "font-family"
+        },
+        {
+          "path": "src/styles/app.css",
+          "line": 520,
+          "text": ".app-footer {font-family:var(--font-data)}",
+          "property": "font-family"
+        },
+        {
+          "path": "src/styles/app.css",
+          "line": 686,
+          "text": ".btn-chip {font-family:var(--font-data)}",
+          "property": "font-family"
+        },
+        {
+          "path": "src/styles/app.css",
+          "line": 709,
+          "text": ".field-input--mono {font-family:var(--font-data)}",
+          "property": "font-family"
+        },
+        {
+          "path": "src/styles/app.css",
+          "line": 810,
+          "text": ".switcher-time {font-family:var(--font-data)}",
+          "property": "font-family"
+        },
+        {
+          "path": "src/styles/app.css",
+          "line": 859,
+          "text": ".share-url-box {font-family:var(--font-data)}",
+          "property": "font-family"
+        },
+        {
+          "path": "src/styles/app.css",
+          "line": 872,
+          "text": ".nfc-meter {font-family:var(--font-data)}",
+          "property": "font-family"
+        },
+        {
+          "path": "src/styles/app.css",
+          "line": 900,
+          "text": ".telemetry-label {font-family:var(--font-data)}",
+          "property": "font-family"
+        },
+        {
+          "path": "src/styles/app.css",
+          "line": 912,
+          "text": ".telemetry-value {font-family:var(--font-data)}",
+          "property": "font-family"
+        },
+        {
+          "path": "src/styles/app.css",
+          "line": 952,
+          "text": ".relay-url {font-family:var(--font-data)}",
+          "property": "font-family"
+        },
+        {
+          "path": "src/styles/app.css",
+          "line": 963,
+          "text": ".relay-state {font-family:var(--font-data)}",
+          "property": "font-family"
+        }
+      ]
+    },
+    {
+      "family": "font-family",
+      "value": "var(--font-display)",
+      "preserve": true,
+      "uses": [
+        {
+          "path": "src/styles/app.css",
+          "line": 204,
+          "text": ".list-title-input {font-family:var(--font-display)}",
+          "property": "font-family"
+        }
+      ]
+    },
+    {
+      "family": "font-size",
+      "value": "inherit",
+      "preserve": true,
+      "uses": [
+        {
+          "path": "src/styles/app.css",
+          "line": 27,
+          "text": "button,input,textarea {font-size:inherit}",
+          "property": "font-size",
+          "fontFamily": "inherit"
+        }
+      ]
+    },
+    {
+      "family": "font-size",
+      "value": "var(--display-size-xxs)",
+      "preserve": true,
+      "uses": [
+        {
+          "path": "src/styles/app.css",
+          "line": 205,
+          "text": ".list-title-input {font-size:var(--display-size-xxs)}",
+          "property": "font-size",
+          "fontFamily": "var(--font-display)"
+        }
+      ]
+    },
+    {
+      "family": "font-size",
+      "value": "var(--size-l)",
+      "preserve": true,
+      "uses": [
+        {
+          "path": "src/styles/app.css",
+          "line": 16,
+          "text": "html,body {font-size:var(--size-l)}",
+          "property": "font-size",
+          "fontFamily": "var(--font-body)"
+        },
+        {
+          "path": "src/styles/app.css",
+          "line": 386,
+          "text": ".task-title-btn {font-size:var(--size-l)}",
+          "property": "font-size"
+        },
+        {
+          "path": "src/styles/app.css",
+          "line": 495,
+          "text": ".empty-title {font-size:var(--size-l)}",
+          "property": "font-size"
+        },
+        {
+          "path": "src/styles/app.css",
+          "line": 594,
+          "text": ".drawer-title {font-size:var(--size-l)}",
+          "property": "font-size"
+        },
+        {
+          "path": "src/styles/app.css",
+          "line": 646,
+          "text": ".btn-primary {font-size:var(--size-l)}",
+          "property": "font-size"
+        },
+        {
+          "path": "src/styles/app.css",
+          "line": 668,
+          "text": ".btn-secondary {font-size:var(--size-l)}",
+          "property": "font-size"
+        },
+        {
+          "path": "src/styles/app.css",
+          "line": 799,
+          "text": ".switcher-name {font-size:var(--size-l)}",
+          "property": "font-size"
+        },
+        {
+          "path": "src/styles/app.css",
+          "line": 824,
+          "text": ".switcher-remove {font-size:var(--size-l)}",
+          "property": "font-size"
+        }
+      ]
+    },
+    {
+      "family": "font-size",
+      "value": "var(--size-m)",
+      "preserve": true,
+      "uses": [
+        {
+          "path": "src/styles/app.css",
+          "line": 111,
+          "text": ".icon-btn {font-size:var(--size-m)}",
+          "property": "font-size"
+        },
+        {
+          "path": "src/styles/app.css",
+          "line": 126,
+          "text": ".btn-count {font-size:var(--size-m)}",
+          "property": "font-size",
+          "fontFamily": "var(--font-data)"
+        },
+        {
+          "path": "src/styles/app.css",
+          "line": 144,
+          "text": ".status-pill {font-size:var(--size-m)}",
+          "property": "font-size",
+          "fontFamily": "var(--font-data)"
+        },
+        {
+          "path": "src/styles/app.css",
+          "line": 225,
+          "text": ".progress-counter {font-size:var(--size-m)}",
+          "property": "font-size",
+          "fontFamily": "var(--font-data)"
+        },
+        {
+          "path": "src/styles/app.css",
+          "line": 439,
+          "text": ".section-label {font-size:var(--size-m)}",
+          "property": "font-size",
+          "fontFamily": "var(--font-data)"
+        },
+        {
+          "path": "src/styles/app.css",
+          "line": 448,
+          "text": ".text-action {font-size:var(--size-m)}",
+          "property": "font-size"
+        },
+        {
+          "path": "src/styles/app.css",
+          "line": 505,
+          "text": ".empty-copy {font-size:var(--size-m)}",
+          "property": "font-size"
+        },
+        {
+          "path": "src/styles/app.css",
+          "line": 521,
+          "text": ".app-footer {font-size:var(--size-m)}",
+          "property": "font-size",
+          "fontFamily": "var(--font-data)"
+        },
+        {
+          "path": "src/styles/app.css",
+          "line": 687,
+          "text": ".btn-chip {font-size:var(--size-m)}",
+          "property": "font-size",
+          "fontFamily": "var(--font-data)"
+        },
+        {
+          "path": "src/styles/app.css",
+          "line": 710,
+          "text": ".field-input--mono {font-size:var(--size-m)}",
+          "property": "font-size",
+          "fontFamily": "var(--font-data)"
+        },
+        {
+          "path": "src/styles/app.css",
+          "line": 733,
+          "text": ".helper-text {font-size:var(--size-m)}",
+          "property": "font-size"
+        },
+        {
+          "path": "src/styles/app.css",
+          "line": 741,
+          "text": ".error-text {font-size:var(--size-m)}",
+          "property": "font-size"
+        },
+        {
+          "path": "src/styles/app.css",
+          "line": 749,
+          "text": ".success-text {font-size:var(--size-m)}",
+          "property": "font-size"
+        },
+        {
+          "path": "src/styles/app.css",
+          "line": 811,
+          "text": ".switcher-time {font-size:var(--size-m)}",
+          "property": "font-size",
+          "fontFamily": "var(--font-data)"
+        },
+        {
+          "path": "src/styles/app.css",
+          "line": 860,
+          "text": ".share-url-box {font-size:var(--size-m)}",
+          "property": "font-size",
+          "fontFamily": "var(--font-data)"
+        },
+        {
+          "path": "src/styles/app.css",
+          "line": 874,
+          "text": ".nfc-meter {font-size:var(--size-m)}",
+          "property": "font-size",
+          "fontFamily": "var(--font-data)"
+        },
+        {
+          "path": "src/styles/app.css",
+          "line": 914,
+          "text": ".telemetry-value {font-size:var(--size-m)}",
+          "property": "font-size",
+          "fontFamily": "var(--font-data)"
+        },
+        {
+          "path": "src/styles/app.css",
+          "line": 953,
+          "text": ".relay-url {font-size:var(--size-m)}",
+          "property": "font-size",
+          "fontFamily": "var(--font-data)"
+        }
+      ]
+    },
+    {
+      "family": "font-size",
+      "value": "var(--size-s)",
+      "preserve": true,
+      "uses": [
+        {
+          "path": "src/styles/app.css",
+          "line": 901,
+          "text": ".telemetry-label {font-size:var(--size-s)}",
+          "property": "font-size",
+          "fontFamily": "var(--font-data)"
+        },
+        {
+          "path": "src/styles/app.css",
+          "line": 964,
+          "text": ".relay-state {font-size:var(--size-s)}",
+          "property": "font-size",
+          "fontFamily": "var(--font-data)"
+        }
+      ]
+    },
+    {
+      "family": "font-size",
+      "value": "var(--size-xl)",
+      "preserve": true,
+      "uses": [
+        {
+          "path": "src/styles/app.css",
+          "line": 419,
+          "text": ".task-delete-btn {font-size:var(--size-xl)}",
+          "property": "font-size"
+        },
+        {
+          "path": "src/styles/app.css",
+          "line": 609,
+          "text": ".drawer-close {font-size:var(--size-xl)}",
+          "property": "font-size"
+        }
+      ]
+    },
+    {
+      "family": "font-size",
+      "value": "var(--size-xxl)",
+      "preserve": true,
+      "uses": [
+        {
+          "path": "src/styles/app.css",
+          "line": 297,
+          "text": ".composer-submit {font-size:var(--size-xxl)}",
+          "property": "font-size"
+        }
+      ]
+    },
+    {
+      "family": "font-weight",
+      "value": "var(--weight-body-heavy)",
+      "preserve": true,
+      "uses": [
+        {
+          "path": "src/styles/app.css",
+          "line": 498,
+          "text": ".empty-title {font-weight:var(--weight-body-heavy)}",
+          "property": "font-weight"
+        },
+        {
+          "path": "src/styles/app.css",
+          "line": 596,
+          "text": ".drawer-title {font-weight:var(--weight-body-heavy)}",
+          "property": "font-weight"
+        },
+        {
+          "path": "src/styles/app.css",
+          "line": 649,
+          "text": ".btn-primary {font-weight:var(--weight-body-heavy)}",
+          "property": "font-weight"
+        }
+      ]
+    },
+    {
+      "family": "font-weight",
+      "value": "var(--weight-body-medium)",
+      "preserve": true,
+      "uses": [
+        {
+          "path": "src/styles/app.css",
+          "line": 114,
+          "text": ".icon-btn {font-weight:var(--weight-body-medium)}",
+          "property": "font-weight"
+        },
+        {
+          "path": "src/styles/app.css",
+          "line": 300,
+          "text": ".composer-submit {font-weight:var(--weight-body-medium)}",
+          "property": "font-weight"
+        },
+        {
+          "path": "src/styles/app.css",
+          "line": 451,
+          "text": ".text-action {font-weight:var(--weight-body-medium)}",
+          "property": "font-weight"
+        },
+        {
+          "path": "src/styles/app.css",
+          "line": 671,
+          "text": ".btn-secondary {font-weight:var(--weight-body-medium)}",
+          "property": "font-weight"
+        },
+        {
+          "path": "src/styles/app.css",
+          "line": 802,
+          "text": ".switcher-name {font-weight:var(--weight-body-medium)}",
+          "property": "font-weight"
+        }
+      ]
+    },
+    {
+      "family": "font-weight",
+      "value": "var(--weight-data-medium)",
+      "preserve": true,
+      "uses": [
+        {
+          "path": "src/styles/app.css",
+          "line": 917,
+          "text": ".telemetry-value {font-weight:var(--weight-data-medium)}",
+          "property": "font-weight"
+        }
+      ]
+    },
+    {
+      "family": "font-weight",
+      "value": "var(--weight-display-heavy)",
+      "preserve": true,
+      "uses": [
+        {
+          "path": "src/styles/app.css",
+          "line": 206,
+          "text": ".list-title-input {font-weight:var(--weight-display-heavy)}",
+          "property": "font-weight"
+        }
+      ]
+    },
+    {
+      "family": "letter-spacing",
+      "value": "0.04em",
+      "number": 0.04,
+      "preserve": false,
+      "uses": [
+        {
+          "path": "src/styles/app.css",
+          "line": 967,
+          "text": ".relay-state {letter-spacing:0.04em}",
+          "property": "letter-spacing"
+        }
+      ]
+    },
+    {
+      "family": "letter-spacing",
+      "value": "0.06em",
+      "number": 0.06,
+      "preserve": false,
+      "uses": [
+        {
+          "path": "src/styles/app.css",
+          "line": 442,
+          "text": ".section-label {letter-spacing:0.06em}",
+          "property": "letter-spacing"
+        },
+        {
+          "path": "src/styles/app.css",
+          "line": 904,
+          "text": ".telemetry-label {letter-spacing:0.06em}",
+          "property": "letter-spacing"
+        }
+      ]
+    },
+    {
+      "family": "letter-spacing",
+      "value": "var(--display-letter-spacing-xxs)",
+      "preserve": true,
+      "uses": [
+        {
+          "path": "src/styles/app.css",
+          "line": 207,
+          "text": ".list-title-input {letter-spacing:var(--display-letter-spacing-xxs)}",
+          "property": "letter-spacing"
+        }
+      ]
+    },
+    {
+      "family": "letter-spacing",
+      "value": "var(--letter-spacing-l)",
+      "preserve": true,
+      "uses": [
+        {
+          "path": "src/styles/app.css",
+          "line": 17,
+          "text": "html,body {letter-spacing:var(--letter-spacing-l)}",
+          "property": "letter-spacing"
+        },
+        {
+          "path": "src/styles/app.css",
+          "line": 388,
+          "text": ".task-title-btn {letter-spacing:var(--letter-spacing-l)}",
+          "property": "letter-spacing"
+        },
+        {
+          "path": "src/styles/app.css",
+          "line": 497,
+          "text": ".empty-title {letter-spacing:var(--letter-spacing-l)}",
+          "property": "letter-spacing"
+        },
+        {
+          "path": "src/styles/app.css",
+          "line": 597,
+          "text": ".drawer-title {letter-spacing:var(--letter-spacing-l)}",
+          "property": "letter-spacing"
+        },
+        {
+          "path": "src/styles/app.css",
+          "line": 648,
+          "text": ".btn-primary {letter-spacing:var(--letter-spacing-l)}",
+          "property": "letter-spacing"
+        },
+        {
+          "path": "src/styles/app.css",
+          "line": 670,
+          "text": ".btn-secondary {letter-spacing:var(--letter-spacing-l)}",
+          "property": "letter-spacing"
+        },
+        {
+          "path": "src/styles/app.css",
+          "line": 801,
+          "text": ".switcher-name {letter-spacing:var(--letter-spacing-l)}",
+          "property": "letter-spacing"
+        },
+        {
+          "path": "src/styles/app.css",
+          "line": 826,
+          "text": ".switcher-remove {letter-spacing:var(--letter-spacing-l)}",
+          "property": "letter-spacing"
+        }
+      ]
+    },
+    {
+      "family": "letter-spacing",
+      "value": "var(--letter-spacing-m)",
+      "preserve": true,
+      "uses": [
+        {
+          "path": "src/styles/app.css",
+          "line": 113,
+          "text": ".icon-btn {letter-spacing:var(--letter-spacing-m)}",
+          "property": "letter-spacing"
+        },
+        {
+          "path": "src/styles/app.css",
+          "line": 128,
+          "text": ".btn-count {letter-spacing:var(--letter-spacing-m)}",
+          "property": "letter-spacing"
+        },
+        {
+          "path": "src/styles/app.css",
+          "line": 146,
+          "text": ".status-pill {letter-spacing:var(--letter-spacing-m)}",
+          "property": "letter-spacing"
+        },
+        {
+          "path": "src/styles/app.css",
+          "line": 227,
+          "text": ".progress-counter {letter-spacing:var(--letter-spacing-m)}",
+          "property": "letter-spacing"
+        },
+        {
+          "path": "src/styles/app.css",
+          "line": 450,
+          "text": ".text-action {letter-spacing:var(--letter-spacing-m)}",
+          "property": "letter-spacing"
+        },
+        {
+          "path": "src/styles/app.css",
+          "line": 507,
+          "text": ".empty-copy {letter-spacing:var(--letter-spacing-m)}",
+          "property": "letter-spacing"
+        },
+        {
+          "path": "src/styles/app.css",
+          "line": 523,
+          "text": ".app-footer {letter-spacing:var(--letter-spacing-m)}",
+          "property": "letter-spacing"
+        },
+        {
+          "path": "src/styles/app.css",
+          "line": 689,
+          "text": ".btn-chip {letter-spacing:var(--letter-spacing-m)}",
+          "property": "letter-spacing"
+        },
+        {
+          "path": "src/styles/app.css",
+          "line": 712,
+          "text": ".field-input--mono {letter-spacing:var(--letter-spacing-m)}",
+          "property": "letter-spacing"
+        },
+        {
+          "path": "src/styles/app.css",
+          "line": 734,
+          "text": ".helper-text {letter-spacing:var(--letter-spacing-m)}",
+          "property": "letter-spacing"
+        },
+        {
+          "path": "src/styles/app.css",
+          "line": 743,
+          "text": ".error-text {letter-spacing:var(--letter-spacing-m)}",
+          "property": "letter-spacing"
+        },
+        {
+          "path": "src/styles/app.css",
+          "line": 751,
+          "text": ".success-text {letter-spacing:var(--letter-spacing-m)}",
+          "property": "letter-spacing"
+        },
+        {
+          "path": "src/styles/app.css",
+          "line": 813,
+          "text": ".switcher-time {letter-spacing:var(--letter-spacing-m)}",
+          "property": "letter-spacing"
+        },
+        {
+          "path": "src/styles/app.css",
+          "line": 862,
+          "text": ".share-url-box {letter-spacing:var(--letter-spacing-m)}",
+          "property": "letter-spacing"
+        },
+        {
+          "path": "src/styles/app.css",
+          "line": 876,
+          "text": ".nfc-meter {letter-spacing:var(--letter-spacing-m)}",
+          "property": "letter-spacing"
+        },
+        {
+          "path": "src/styles/app.css",
+          "line": 916,
+          "text": ".telemetry-value {letter-spacing:var(--letter-spacing-m)}",
+          "property": "letter-spacing"
+        },
+        {
+          "path": "src/styles/app.css",
+          "line": 955,
+          "text": ".relay-url {letter-spacing:var(--letter-spacing-m)}",
+          "property": "letter-spacing"
+        }
+      ]
+    },
+    {
+      "family": "letter-spacing",
+      "value": "var(--letter-spacing-xl)",
+      "preserve": true,
+      "uses": [
+        {
+          "path": "src/styles/app.css",
+          "line": 420,
+          "text": ".task-delete-btn {letter-spacing:var(--letter-spacing-xl)}",
+          "property": "letter-spacing"
+        },
+        {
+          "path": "src/styles/app.css",
+          "line": 611,
+          "text": ".drawer-close {letter-spacing:var(--letter-spacing-xl)}",
+          "property": "letter-spacing"
+        }
+      ]
+    },
+    {
+      "family": "letter-spacing",
+      "value": "var(--letter-spacing-xxl)",
+      "preserve": true,
+      "uses": [
+        {
+          "path": "src/styles/app.css",
+          "line": 299,
+          "text": ".composer-submit {letter-spacing:var(--letter-spacing-xxl)}",
+          "property": "letter-spacing"
+        }
+      ]
+    },
+    {
+      "family": "line-height",
+      "value": "1",
+      "number": 1,
+      "preserve": true,
+      "uses": [
+        {
+          "path": "src/styles/app.css",
+          "line": 421,
+          "text": ".task-delete-btn {line-height:1}",
+          "property": "line-height"
+        }
+      ]
+    },
+    {
+      "family": "line-height",
+      "value": "var(--display-line-xxs)",
+      "preserve": true,
+      "uses": [
+        {
+          "path": "src/styles/app.css",
+          "line": 208,
+          "text": ".list-title-input {line-height:var(--display-line-xxs)}",
+          "property": "line-height"
+        }
+      ]
+    },
+    {
+      "family": "line-height",
+      "value": "var(--line-l)",
+      "preserve": true,
+      "uses": [
+        {
+          "path": "src/styles/app.css",
+          "line": 18,
+          "text": "html,body {line-height:var(--line-l)}",
+          "property": "line-height"
+        },
+        {
+          "path": "src/styles/app.css",
+          "line": 387,
+          "text": ".task-title-btn {line-height:var(--line-l)}",
+          "property": "line-height"
+        },
+        {
+          "path": "src/styles/app.css",
+          "line": 496,
+          "text": ".empty-title {line-height:var(--line-l)}",
+          "property": "line-height"
+        },
+        {
+          "path": "src/styles/app.css",
+          "line": 595,
+          "text": ".drawer-title {line-height:var(--line-l)}",
+          "property": "line-height"
+        },
+        {
+          "path": "src/styles/app.css",
+          "line": 647,
+          "text": ".btn-primary {line-height:var(--line-l)}",
+          "property": "line-height"
+        },
+        {
+          "path": "src/styles/app.css",
+          "line": 669,
+          "text": ".btn-secondary {line-height:var(--line-l)}",
+          "property": "line-height"
+        },
+        {
+          "path": "src/styles/app.css",
+          "line": 800,
+          "text": ".switcher-name {line-height:var(--line-l)}",
+          "property": "line-height"
+        },
+        {
+          "path": "src/styles/app.css",
+          "line": 825,
+          "text": ".switcher-remove {line-height:var(--line-l)}",
+          "property": "line-height"
+        }
+      ]
+    },
+    {
+      "family": "line-height",
+      "value": "var(--line-m)",
+      "preserve": true,
+      "uses": [
+        {
+          "path": "src/styles/app.css",
+          "line": 112,
+          "text": ".icon-btn {line-height:var(--line-m)}",
+          "property": "line-height"
+        },
+        {
+          "path": "src/styles/app.css",
+          "line": 127,
+          "text": ".btn-count {line-height:var(--line-m)}",
+          "property": "line-height"
+        },
+        {
+          "path": "src/styles/app.css",
+          "line": 145,
+          "text": ".status-pill {line-height:var(--line-m)}",
+          "property": "line-height"
+        },
+        {
+          "path": "src/styles/app.css",
+          "line": 226,
+          "text": ".progress-counter {line-height:var(--line-m)}",
+          "property": "line-height"
+        },
+        {
+          "path": "src/styles/app.css",
+          "line": 440,
+          "text": ".section-label {line-height:var(--line-m)}",
+          "property": "line-height"
+        },
+        {
+          "path": "src/styles/app.css",
+          "line": 449,
+          "text": ".text-action {line-height:var(--line-m)}",
+          "property": "line-height"
+        },
+        {
+          "path": "src/styles/app.css",
+          "line": 506,
+          "text": ".empty-copy {line-height:var(--line-m)}",
+          "property": "line-height"
+        },
+        {
+          "path": "src/styles/app.css",
+          "line": 522,
+          "text": ".app-footer {line-height:var(--line-m)}",
+          "property": "line-height"
+        },
+        {
+          "path": "src/styles/app.css",
+          "line": 688,
+          "text": ".btn-chip {line-height:var(--line-m)}",
+          "property": "line-height"
+        },
+        {
+          "path": "src/styles/app.css",
+          "line": 711,
+          "text": ".field-input--mono {line-height:var(--line-m)}",
+          "property": "line-height"
+        },
+        {
+          "path": "src/styles/app.css",
+          "line": 735,
+          "text": ".helper-text {line-height:var(--line-m)}",
+          "property": "line-height"
+        },
+        {
+          "path": "src/styles/app.css",
+          "line": 742,
+          "text": ".error-text {line-height:var(--line-m)}",
+          "property": "line-height"
+        },
+        {
+          "path": "src/styles/app.css",
+          "line": 750,
+          "text": ".success-text {line-height:var(--line-m)}",
+          "property": "line-height"
+        },
+        {
+          "path": "src/styles/app.css",
+          "line": 812,
+          "text": ".switcher-time {line-height:var(--line-m)}",
+          "property": "line-height"
+        },
+        {
+          "path": "src/styles/app.css",
+          "line": 861,
+          "text": ".share-url-box {line-height:var(--line-m)}",
+          "property": "line-height"
+        },
+        {
+          "path": "src/styles/app.css",
+          "line": 875,
+          "text": ".nfc-meter {line-height:var(--line-m)}",
+          "property": "line-height"
+        },
+        {
+          "path": "src/styles/app.css",
+          "line": 915,
+          "text": ".telemetry-value {line-height:var(--line-m)}",
+          "property": "line-height"
+        },
+        {
+          "path": "src/styles/app.css",
+          "line": 954,
+          "text": ".relay-url {line-height:var(--line-m)}",
+          "property": "line-height"
+        }
+      ]
+    },
+    {
+      "family": "line-height",
+      "value": "var(--line-s)",
+      "preserve": true,
+      "uses": [
+        {
+          "path": "src/styles/app.css",
+          "line": 902,
+          "text": ".telemetry-label {line-height:var(--line-s)}",
+          "property": "line-height"
+        },
+        {
+          "path": "src/styles/app.css",
+          "line": 965,
+          "text": ".relay-state {line-height:var(--line-s)}",
+          "property": "line-height"
+        }
+      ]
+    },
+    {
+      "family": "line-height",
+      "value": "var(--line-xl)",
+      "preserve": true,
+      "uses": [
+        {
+          "path": "src/styles/app.css",
+          "line": 610,
+          "text": ".drawer-close {line-height:var(--line-xl)}",
+          "property": "line-height"
+        }
+      ]
+    },
+    {
+      "family": "line-height",
+      "value": "var(--line-xxl)",
+      "preserve": true,
+      "uses": [
+        {
+          "path": "src/styles/app.css",
+          "line": 298,
+          "text": ".composer-submit {line-height:var(--line-xxl)}",
+          "property": "line-height"
+        }
+      ]
+    },
+    {
+      "family": "radius",
+      "value": "50%",
+      "number": 50,
+      "preserve": true,
+      "uses": [
+        {
+          "path": "src/styles/app.css",
+          "line": 160,
+          "text": ".led {border-radius:50%}",
+          "property": "border-radius"
+        }
+      ]
+    },
+    {
+      "family": "radius",
+      "value": "var(--radius-full)",
+      "preserve": true,
+      "uses": [
+        {
+          "path": "src/styles/app.css",
+          "line": 140,
+          "text": ".status-pill {border-radius:var(--radius-pill)}",
+          "property": "border-radius"
+        }
+      ]
+    },
+    {
+      "family": "radius",
+      "value": "var(--radius-l)  var(--radius-l)0 0",
+      "preserve": true,
+      "uses": [
+        {
+          "path": "src/styles/app.css",
+          "line": 545,
+          "text": ".drawer-panel {border-radius:var(--radius-lg) var(--radius-lg)0 0}",
+          "property": "border-radius"
+        }
+      ]
+    },
+    {
+      "family": "radius",
+      "value": "var(--radius-s)",
+      "preserve": true,
+      "uses": [
+        {
+          "path": "src/styles/app.css",
+          "line": 324,
+          "text": ".task-list {border-radius:var(--radius-md)}",
+          "property": "border-radius"
+        },
+        {
+          "path": "src/styles/app.css",
+          "line": 466,
+          "text": ".empty-state {border-radius:var(--radius-md)}",
+          "property": "border-radius"
+        },
+        {
+          "path": "src/styles/app.css",
+          "line": 761,
+          "text": ".switcher-list {border-radius:var(--radius-md)}",
+          "property": "border-radius"
+        },
+        {
+          "path": "src/styles/app.css",
+          "line": 841,
+          "text": ".qr-frame {border-radius:var(--radius-md)}",
+          "property": "border-radius"
+        },
+        {
+          "path": "src/styles/app.css",
+          "line": 887,
+          "text": ".telemetry-grid {border-radius:var(--radius-md)}",
+          "property": "border-radius"
+        },
+        {
+          "path": "src/styles/app.css",
+          "line": 927,
+          "text": ".relay-list {border-radius:var(--radius-md)}",
+          "property": "border-radius"
+        }
+      ]
+    },
+    {
+      "family": "radius",
+      "value": "var(--radius-xs)",
+      "preserve": true,
+      "uses": [
+        {
+          "path": "src/styles/app.css",
+          "line": 108,
+          "text": ".icon-btn {border-radius:var(--radius-sm)}",
+          "property": "border-radius"
+        },
+        {
+          "path": "src/styles/app.css",
+          "line": 200,
+          "text": ".list-title-input {border-radius:var(--radius-sm)}",
+          "property": "border-radius"
+        },
+        {
+          "path": "src/styles/app.css",
+          "line": 272,
+          "text": ".composer-input {border-radius:var(--radius-sm)}",
+          "property": "border-radius"
+        },
+        {
+          "path": "src/styles/app.css",
+          "line": 294,
+          "text": ".composer-submit {border-radius:var(--radius-sm)}",
+          "property": "border-radius"
+        },
+        {
+          "path": "src/styles/app.css",
+          "line": 355,
+          "text": ".task-check {border-radius:var(--radius-xs)}",
+          "property": "border-radius"
+        },
+        {
+          "path": "src/styles/app.css",
+          "line": 404,
+          "text": ".task-edit-input {border-radius:var(--radius-sm)}",
+          "property": "border-radius"
+        },
+        {
+          "path": "src/styles/app.css",
+          "line": 417,
+          "text": ".task-delete-btn {border-radius:var(--radius-sm)}",
+          "property": "border-radius"
+        },
+        {
+          "path": "src/styles/app.css",
+          "line": 454,
+          "text": ".text-action {border-radius:var(--radius-sm)}",
+          "property": "border-radius"
+        },
+        {
+          "path": "src/styles/app.css",
+          "line": 485,
+          "text": ".empty-mark span {border-radius:var(--radius-xs)}",
+          "property": "border-radius"
+        },
+        {
+          "path": "src/styles/app.css",
+          "line": 607,
+          "text": ".drawer-close {border-radius:var(--radius-sm)}",
+          "property": "border-radius"
+        },
+        {
+          "path": "src/styles/app.css",
+          "line": 643,
+          "text": ".btn-primary {border-radius:var(--radius-sm)}",
+          "property": "border-radius"
+        },
+        {
+          "path": "src/styles/app.css",
+          "line": 665,
+          "text": ".btn-secondary {border-radius:var(--radius-sm)}",
+          "property": "border-radius"
+        },
+        {
+          "path": "src/styles/app.css",
+          "line": 684,
+          "text": ".btn-chip {border-radius:var(--radius-sm)}",
+          "property": "border-radius"
+        },
+        {
+          "path": "src/styles/app.css",
+          "line": 703,
+          "text": ".field-input {border-radius:var(--radius-sm)}",
+          "property": "border-radius"
+        },
+        {
+          "path": "src/styles/app.css",
+          "line": 857,
+          "text": ".share-url-box {border-radius:var(--radius-sm)}",
+          "property": "border-radius"
+        }
+      ]
+    },
+    {
+      "family": "radius",
+      "value": "var(--radius-zero)",
+      "preserve": true,
+      "uses": [
+        {
+          "path": "src/styles/app.css",
+          "line": 564,
+          "text": ".drawer-panel {border-radius:var(--radius-zero)}",
+          "property": "border-radius"
+        }
+      ]
+    },
+    {
+      "family": "spacing",
+      "value": "0  var(--space-l)",
+      "preserve": true,
+      "uses": [
+        {
+          "path": "src/styles/app.css",
+          "line": 138,
+          "text": ".status-pill {padding:0 var(--space-3)}",
+          "property": "padding"
+        },
+        {
+          "path": "src/styles/app.css",
+          "line": 269,
+          "text": ".composer-input {padding:0 var(--space-3)}",
+          "property": "padding"
+        },
+        {
+          "path": "src/styles/app.css",
+          "line": 701,
+          "text": ".field-input {padding:0 var(--space-3)}",
+          "property": "padding"
+        }
+      ]
+    },
+    {
+      "family": "spacing",
+      "value": "0  var(--space-m)",
+      "preserve": true,
+      "uses": [
+        {
+          "path": "src/styles/app.css",
+          "line": 106,
+          "text": ".icon-btn {padding:0 var(--space-2)}",
+          "property": "padding"
+        },
+        {
+          "path": "src/styles/app.css",
+          "line": 682,
+          "text": ".btn-chip {padding:0 var(--space-2)}",
+          "property": "padding"
+        }
+      ]
+    },
+    {
+      "family": "spacing",
+      "value": "0  var(--space-xl)",
+      "preserve": true,
+      "uses": [
+        {
+          "path": "src/styles/app.css",
+          "line": 638,
+          "text": ".btn-primary {padding:0 var(--space-4)}",
+          "property": "padding"
+        },
+        {
+          "path": "src/styles/app.css",
+          "line": 659,
+          "text": ".btn-secondary {padding:0 var(--space-4)}",
+          "property": "padding"
+        }
+      ]
+    },
+    {
+      "family": "spacing",
+      "value": "0  var(--space-xl) calc( var(--space-xxl) + env(safe-area-inset-bottom))",
+      "preserve": true,
+      "uses": [
+        {
+          "path": "src/styles/app.css",
+          "line": 516,
+          "text": ".app-footer {padding:0 var(--space-4) calc(var(--space-5) + env(safe-area-inset-bottom))}",
+          "property": "padding"
+        }
+      ]
+    },
+    {
+      "family": "spacing",
+      "value": "0  var(--space-xs)  var(--space-m)",
+      "preserve": true,
+      "uses": [
+        {
+          "path": "src/styles/app.css",
+          "line": 434,
+          "text": ".section-header {padding:0 var(--space-1) var(--space-2)}",
+          "property": "padding"
+        }
+      ]
+    },
+    {
+      "family": "spacing",
+      "value": "0 auto",
+      "preserve": true,
+      "uses": [
+        {
+          "path": "src/styles/app.css",
+          "line": 79,
+          "text": ".header-inner {margin:0 auto}",
+          "property": "margin"
+        },
+        {
+          "path": "src/styles/app.css",
+          "line": 251,
+          "text": ".app-main {margin:0 auto}",
+          "property": "margin"
+        },
+        {
+          "path": "src/styles/app.css",
+          "line": 515,
+          "text": ".app-footer {margin:0 auto}",
+          "property": "margin"
+        }
+      ]
+    },
+    {
+      "family": "spacing",
+      "value": "calc( calc(var(--space-xxl) * 1) + env(safe-area-inset-bottom))",
+      "preserve": true,
+      "uses": [
+        {
+          "path": "src/styles/app.css",
+          "line": 623,
+          "text": ".drawer-body {padding-bottom:calc(var(--space-6) + env(safe-area-inset-bottom))}",
+          "property": "padding-bottom"
+        }
+      ]
+    },
+    {
+      "family": "spacing",
+      "value": "calc(var(--space-m)*-1)",
+      "preserve": true,
+      "uses": [
+        {
+          "path": "src/styles/app.css",
+          "line": 402,
+          "text": ".task-edit-input {margin-left:calc(var(--space-m)*-1)}",
+          "property": "margin-left"
+        }
+      ]
+    },
+    {
+      "family": "spacing",
+      "value": "calc(var(--space-s)*-1)",
+      "preserve": true,
+      "uses": [
+        {
+          "path": "src/styles/app.css",
+          "line": 373,
+          "text": ".task-check-btn {margin-left:calc(var(--space-s)*-1)}",
+          "property": "margin-left"
+        }
+      ]
+    },
+    {
+      "family": "spacing",
+      "value": "calc(var(--space-xs)*-1)",
+      "preserve": true,
+      "uses": [
+        {
+          "path": "src/styles/app.css",
+          "line": 203,
+          "text": ".list-title-input {margin-left:calc(var(--space-xs)*-1)}",
+          "property": "margin-left"
+        }
+      ]
+    },
+    {
+      "family": "spacing",
+      "value": "calc(var(--space-xxl) * 4 / 3)  var(--space-xl)",
+      "preserve": true,
+      "uses": [
+        {
+          "path": "src/styles/app.css",
+          "line": 464,
+          "text": ".empty-state {padding:var(--space-8) var(--space-4)}",
+          "property": "padding"
+        }
+      ]
+    },
+    {
+      "family": "spacing",
+      "value": "calc(var(--space-xxs)*-1)",
+      "preserve": true,
+      "uses": [
+        {
+          "path": "src/styles/app.css",
+          "line": 53,
+          "text": ".sr-only {margin:calc(var(--space-xxs)*-1)}",
+          "property": "margin"
+        }
+      ]
+    },
+    {
+      "family": "spacing",
+      "value": "env(safe-area-inset-top)",
+      "preserve": true,
+      "uses": [
+        {
+          "path": "src/styles/app.css",
+          "line": 74,
+          "text": ".app-header {padding-top:env(safe-area-inset-top)}",
+          "property": "padding-top"
+        }
+      ]
+    },
+    {
+      "family": "spacing",
+      "value": "var(--space-l)",
+      "preserve": true,
+      "uses": [
+        {
+          "path": "src/styles/app.css",
+          "line": 192,
+          "text": ".title-row {gap:var(--space-3)}",
+          "property": "gap"
+        },
+        {
+          "path": "src/styles/app.css",
+          "line": 331,
+          "text": ".task-row {gap:var(--space-3)}",
+          "property": "gap"
+        },
+        {
+          "path": "src/styles/app.css",
+          "line": 778,
+          "text": ".switcher-item-btn {padding:var(--space-3)}",
+          "property": "padding"
+        },
+        {
+          "path": "src/styles/app.css",
+          "line": 781,
+          "text": ".switcher-item-btn {gap:var(--space-3)}",
+          "property": "gap"
+        },
+        {
+          "path": "src/styles/app.css",
+          "line": 839,
+          "text": ".qr-frame {padding:var(--space-3)}",
+          "property": "padding"
+        },
+        {
+          "path": "src/styles/app.css",
+          "line": 893,
+          "text": ".telemetry-cell {padding:var(--space-3)}",
+          "property": "padding"
+        }
+      ]
+    },
+    {
+      "family": "spacing",
+      "value": "var(--space-l)  var(--space-xl)  var(--space-m)",
+      "preserve": true,
+      "uses": [
+        {
+          "path": "src/styles/app.css",
+          "line": 80,
+          "text": ".header-inner {padding:var(--space-3) var(--space-4) var(--space-2)}",
+          "property": "padding"
+        }
+      ]
+    },
+    {
+      "family": "spacing",
+      "value": "var(--space-m)",
+      "preserve": true,
+      "uses": [
+        {
+          "path": "src/styles/app.css",
+          "line": 83,
+          "text": ".header-inner {gap:var(--space-2)}",
+          "property": "gap"
+        },
+        {
+          "path": "src/styles/app.css",
+          "line": 90,
+          "text": ".header-bar {gap:var(--space-2)}",
+          "property": "gap"
+        },
+        {
+          "path": "src/styles/app.css",
+          "line": 96,
+          "text": ".header-actions {gap:var(--space-2)}",
+          "property": "gap"
+        },
+        {
+          "path": "src/styles/app.css",
+          "line": 136,
+          "text": ".status-pill {gap:var(--space-m)}",
+          "property": "gap"
+        },
+        {
+          "path": "src/styles/app.css",
+          "line": 262,
+          "text": ".composer {gap:var(--space-2)}",
+          "property": "gap"
+        },
+        {
+          "path": "src/styles/app.css",
+          "line": 471,
+          "text": ".empty-state {gap:var(--space-2)}",
+          "property": "gap"
+        },
+        {
+          "path": "src/styles/app.css",
+          "line": 633,
+          "text": ".panel-section {gap:var(--space-2)}",
+          "property": "gap"
+        },
+        {
+          "path": "src/styles/app.css",
+          "line": 642,
+          "text": ".btn-primary {gap:var(--space-2)}",
+          "property": "gap"
+        },
+        {
+          "path": "src/styles/app.css",
+          "line": 663,
+          "text": ".btn-secondary {gap:var(--space-2)}",
+          "property": "gap"
+        },
+        {
+          "path": "src/styles/app.css",
+          "line": 723,
+          "text": ".inline-form {gap:var(--space-2)}",
+          "property": "gap"
+        },
+        {
+          "path": "src/styles/app.css",
+          "line": 934,
+          "text": ".relay-row {gap:var(--space-2)}",
+          "property": "gap"
+        },
+        {
+          "path": "src/styles/app.css",
+          "line": 974,
+          "text": ".chip-row {gap:var(--space-2)}",
+          "property": "gap"
+        }
+      ]
+    },
+    {
+      "family": "spacing",
+      "value": "var(--space-m)  var(--space-l)",
+      "preserve": true,
+      "uses": [
+        {
+          "path": "src/styles/app.css",
+          "line": 855,
+          "text": ".share-url-box {padding:var(--space-2) var(--space-3)}",
+          "property": "padding"
+        }
+      ]
+    },
+    {
+      "family": "spacing",
+      "value": "var(--space-m)  var(--space-m)  var(--space-m)  var(--space-l)",
+      "preserve": true,
+      "uses": [
+        {
+          "path": "src/styles/app.css",
+          "line": 333,
+          "text": ".task-row {padding:var(--space-2) var(--space-2) var(--space-2) var(--space-3)}",
+          "property": "padding"
+        },
+        {
+          "path": "src/styles/app.css",
+          "line": 935,
+          "text": ".relay-row {padding:var(--space-2) var(--space-2) var(--space-2) var(--space-3)}",
+          "property": "padding"
+        }
+      ]
+    },
+    {
+      "family": "spacing",
+      "value": "var(--space-s)",
+      "preserve": true,
+      "uses": [
+        {
+          "path": "src/styles/app.css",
+          "line": 103,
+          "text": ".icon-btn {gap:var(--space-s)}",
+          "property": "gap"
+        },
+        {
+          "path": "src/styles/app.css",
+          "line": 911,
+          "text": ".telemetry-value {gap:var(--space-s)}",
+          "property": "gap"
+        }
+      ]
+    },
+    {
+      "family": "spacing",
+      "value": "var(--space-s) var(--space-zero)",
+      "preserve": true,
+      "uses": [
+        {
+          "path": "src/styles/app.css",
+          "line": 384,
+          "text": ".task-title-btn {padding:var(--space-s) var(--space-zero)}",
+          "property": "padding"
+        }
+      ]
+    },
+    {
+      "family": "spacing",
+      "value": "var(--space-xl)",
+      "preserve": true,
+      "uses": [
+        {
+          "path": "src/styles/app.css",
+          "line": 588,
+          "text": ".drawer-header {padding:var(--space-4)}",
+          "property": "padding"
+        },
+        {
+          "path": "src/styles/app.css",
+          "line": 622,
+          "text": ".drawer-body {padding:var(--space-4)}",
+          "property": "padding"
+        }
+      ]
+    },
+    {
+      "family": "spacing",
+      "value": "var(--space-xl)  var(--space-xl) calc( calc(var(--space-xxl) * 4 / 3) + env(safe-area-inset-bottom))",
+      "preserve": true,
+      "uses": [
+        {
+          "path": "src/styles/app.css",
+          "line": 252,
+          "text": ".app-main {padding:var(--space-4) var(--space-4) calc(var(--space-8) + env(safe-area-inset-bottom))}",
+          "property": "padding"
+        }
+      ]
+    },
+    {
+      "family": "spacing",
+      "value": "var(--space-xs)",
+      "preserve": true,
+      "uses": [
+        {
+          "path": "src/components/SyncDrawer.tsx",
+          "line": 181,
+          "text": "marginTop: 'var(--space-xs)'",
+          "property": "margin-top"
+        },
+        {
+          "path": "src/styles/app.css",
+          "line": 193,
+          "text": ".title-row {padding-bottom:var(--space-1)}",
+          "property": "padding-bottom"
+        },
+        {
+          "path": "src/styles/app.css",
+          "line": 479,
+          "text": ".empty-mark {gap:var(--space-xs)}",
+          "property": "gap"
+        },
+        {
+          "path": "src/styles/app.css",
+          "line": 480,
+          "text": ".empty-mark {margin-bottom:var(--space-1)}",
+          "property": "margin-bottom"
+        },
+        {
+          "path": "src/styles/app.css",
+          "line": 896,
+          "text": ".telemetry-cell {gap:var(--space-xs)}",
+          "property": "gap"
+        }
+      ]
+    },
+    {
+      "family": "spacing",
+      "value": "var(--space-xs) var(--space-m)",
+      "preserve": true,
+      "uses": [
+        {
+          "path": "src/styles/app.css",
+          "line": 401,
+          "text": ".task-edit-input {padding:var(--space-xs) var(--space-m)}",
+          "property": "padding"
+        },
+        {
+          "path": "src/styles/app.css",
+          "line": 453,
+          "text": ".text-action {padding:var(--space-xs) var(--space-m)}",
+          "property": "padding"
+        }
+      ]
+    },
+    {
+      "family": "spacing",
+      "value": "var(--space-xxl)",
+      "preserve": true,
+      "uses": [
+        {
+          "path": "src/styles/app.css",
+          "line": 255,
+          "text": ".app-main {gap:var(--space-5)}",
+          "property": "gap"
+        },
+        {
+          "path": "src/styles/app.css",
+          "line": 626,
+          "text": ".drawer-body {gap:var(--space-5)}",
+          "property": "gap"
+        }
+      ]
+    },
+    {
+      "family": "spacing",
+      "value": "var(--space-xxs)",
+      "preserve": true,
+      "uses": [
+        {
+          "path": "src/styles/app.css",
+          "line": 795,
+          "text": ".switcher-meta {gap:var(--space-xxs)}",
+          "property": "gap"
+        },
+        {
+          "path": "src/styles/app.css",
+          "line": 884,
+          "text": ".telemetry-grid {gap:var(--space-xxs)}",
+          "property": "gap"
+        },
+        {
+          "path": "src/styles/app.css",
+          "line": 948,
+          "text": ".relay-info {gap:var(--space-xxs)}",
+          "property": "gap"
+        }
+      ]
+    },
+    {
+      "family": "spacing",
+      "value": "var(--space-xxs) var(--space-xs)",
+      "preserve": true,
+      "uses": [
+        {
+          "path": "src/styles/app.css",
+          "line": 202,
+          "text": ".list-title-input {padding:var(--space-xxs) var(--space-xs)}",
+          "property": "padding"
+        }
+      ]
+    },
+    {
+      "family": "spacing",
+      "value": "var(--space-zero)",
+      "preserve": true,
+      "uses": [
+        {
+          "path": "src/components/ListsDrawer.tsx",
+          "line": 122,
+          "text": "paddingLeft: 'var(--space-zero)'",
+          "property": "padding-left"
+        },
+        {
+          "path": "src/styles/app.css",
+          "line": 10,
+          "text": "html,body {margin:var(--space-zero)}",
+          "property": "margin"
+        },
+        {
+          "path": "src/styles/app.css",
+          "line": 11,
+          "text": "html,body {padding:var(--space-zero)}",
+          "property": "padding"
+        },
+        {
+          "path": "src/styles/app.css",
+          "line": 35,
+          "text": "button {padding:var(--space-zero)}",
+          "property": "padding"
+        },
+        {
+          "path": "src/styles/app.css",
+          "line": 52,
+          "text": ".sr-only {padding:var(--space-zero)}",
+          "property": "padding"
+        },
+        {
+          "path": "src/styles/app.css",
+          "line": 320,
+          "text": ".task-list {margin:var(--space-zero)}",
+          "property": "margin"
+        },
+        {
+          "path": "src/styles/app.css",
+          "line": 321,
+          "text": ".task-list {padding:var(--space-zero)}",
+          "property": "padding"
+        },
+        {
+          "path": "src/styles/app.css",
+          "line": 494,
+          "text": ".empty-title {margin:var(--space-zero)}",
+          "property": "margin"
+        },
+        {
+          "path": "src/styles/app.css",
+          "line": 503,
+          "text": ".empty-copy {margin:var(--space-zero)}",
+          "property": "margin"
+        },
+        {
+          "path": "src/styles/app.css",
+          "line": 593,
+          "text": ".drawer-title {margin:var(--space-zero)}",
+          "property": "margin"
+        },
+        {
+          "path": "src/styles/app.css",
+          "line": 732,
+          "text": ".helper-text {margin:var(--space-zero)}",
+          "property": "margin"
+        },
+        {
+          "path": "src/styles/app.css",
+          "line": 740,
+          "text": ".error-text {margin:var(--space-zero)}",
+          "property": "margin"
+        },
+        {
+          "path": "src/styles/app.css",
+          "line": 748,
+          "text": ".success-text {margin:var(--space-zero)}",
+          "property": "margin"
+        },
+        {
+          "path": "src/styles/app.css",
+          "line": 758,
+          "text": ".switcher-list {margin:var(--space-zero)}",
+          "property": "margin"
+        },
+        {
+          "path": "src/styles/app.css",
+          "line": 759,
+          "text": ".switcher-list {padding:var(--space-zero)}",
+          "property": "padding"
+        },
+        {
+          "path": "src/styles/app.css",
+          "line": 924,
+          "text": ".relay-list {margin:var(--space-zero)}",
+          "property": "margin"
+        },
+        {
+          "path": "src/styles/app.css",
+          "line": 925,
+          "text": ".relay-list {padding:var(--space-zero)}",
+          "property": "padding"
+        }
+      ]
+    }
+  ]
+}

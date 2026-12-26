@@ -1,0 +1,1893 @@
+{
+  "format": "graphical-install-report-v1",
+  "dryRun": false,
+  "project": "graphical",
+  "inputs": {
+    "inventory": "graphical/install/style-inventory.json",
+    "input": "graphical/install/import.json",
+    "keep": []
+  },
+  "totals": [
+    {
+      "label": "Colors",
+      "before": 16,
+      "after": 14,
+      "derived": 0,
+      "kept": 0
+    },
+    {
+      "label": "Text sizes",
+      "before": 10,
+      "after": 6,
+      "derived": 0,
+      "kept": 0
+    },
+    {
+      "label": "Font weights",
+      "before": 2,
+      "after": 2,
+      "derived": 0,
+      "kept": 0
+    },
+    {
+      "label": "Letter spacing",
+      "before": 5,
+      "after": 2,
+      "derived": 0,
+      "kept": 2
+    },
+    {
+      "label": "Spacing",
+      "before": 12,
+      "after": 7,
+      "derived": 1,
+      "kept": 0
+    },
+    {
+      "label": "Corners",
+      "before": 5,
+      "after": 3,
+      "derived": 0,
+      "kept": 0
+    },
+    {
+      "label": "Borders",
+      "before": 2,
+      "after": 2,
+      "derived": 0,
+      "kept": 0
+    }
+  ],
+  "families": {
+    "spacing": {
+      "rewritten": 38,
+      "removed": 0,
+      "skipped": 0,
+      "tokens": 23,
+      "kept": 0,
+      "preserved": 20
+    },
+    "color": {
+      "rewritten": 3,
+      "removed": 0,
+      "skipped": 0,
+      "tokens": 113,
+      "kept": 3,
+      "preserved": 2
+    },
+    "font-family": {
+      "rewritten": 15,
+      "removed": 0,
+      "skipped": 0,
+      "tokens": 0,
+      "kept": 0,
+      "preserved": 1
+    },
+    "font-size": {
+      "rewritten": 32,
+      "removed": 0,
+      "skipped": 0,
+      "tokens": 0,
+      "kept": 0,
+      "preserved": 1
+    },
+    "line-height": {
+      "rewritten": 31,
+      "removed": 0,
+      "skipped": 0,
+      "tokens": 0,
+      "kept": 0,
+      "preserved": 4
+    },
+    "border-width": {
+      "rewritten": 24,
+      "removed": 0,
+      "skipped": 0,
+      "tokens": 0,
+      "kept": 0,
+      "preserved": 1
+    },
+    "radius": {
+      "rewritten": 3,
+      "removed": 0,
+      "skipped": 0,
+      "tokens": 20,
+      "kept": 0,
+      "preserved": 2
+    },
+    "font-weight": {
+      "rewritten": 10,
+      "removed": 0,
+      "skipped": 0,
+      "tokens": 0,
+      "kept": 0,
+      "preserved": 0
+    },
+    "letter-spacing": {
+      "rewritten": 32,
+      "removed": 0,
+      "skipped": 0,
+      "tokens": 0,
+      "kept": 3,
+      "preserved": 0
+    },
+    "token": {
+      "rewritten": 47,
+      "removed": 0,
+      "skipped": 0,
+      "tokens": 0,
+      "kept": 0,
+      "preserved": 0
+    }
+  },
+  "files": [
+    "src/components/ListsDrawer.tsx",
+    "src/components/SyncDrawer.tsx",
+    "src/styles/app.css",
+    "src/styles/tokens.css"
+  ],
+  "written": [
+    "graphical/project.json",
+    "graphical/themes/graphical.json",
+    "graphical/role-map.json",
+    "graphical/generated/theme.css",
+    "graphical/README.md",
+    "graphical/install/install-report.json",
+    "graphical/install/install-report.md"
+  ],
+  "fonts": {
+    "font-sans": "body",
+    "font-mono": "data"
+  },
+  "changes": [
+    {
+      "path": "src/components/ListsDrawer.tsx",
+      "line": 122,
+      "text": "paddingLeft: 0",
+      "family": "spacing",
+      "after": "var(--space-zero)"
+    },
+    {
+      "path": "src/components/SyncDrawer.tsx",
+      "line": 181,
+      "text": "marginTop: 4",
+      "family": "spacing",
+      "after": "var(--space-xs)"
+    },
+    {
+      "path": "src/styles/app.css",
+      "line": 10,
+      "text": "html,body {margin:0}",
+      "family": "spacing",
+      "after": "var(--space-zero)"
+    },
+    {
+      "path": "src/styles/app.css",
+      "line": 11,
+      "text": "html,body {padding:0}",
+      "family": "spacing",
+      "after": "var(--space-zero)"
+    },
+    {
+      "path": "src/styles/app.css",
+      "line": 15,
+      "text": "html,body {font-family:var(--font-sans)}",
+      "family": "font-family",
+      "after": "var(--font-body)"
+    },
+    {
+      "path": "src/styles/app.css",
+      "line": 16,
+      "text": "html,body {font-size:15px}",
+      "family": "font-size",
+      "after": "var(--size-l)"
+    },
+    {
+      "path": "src/styles/app.css",
+      "line": 34,
+      "text": "button {padding:0}",
+      "family": "spacing",
+      "after": "var(--space-zero)"
+    },
+    {
+      "path": "src/styles/app.css",
+      "line": 51,
+      "text": ".sr-only {padding:0}",
+      "family": "spacing",
+      "after": "var(--space-zero)"
+    },
+    {
+      "path": "src/styles/app.css",
+      "line": 52,
+      "text": ".sr-only {margin:-1px}",
+      "family": "spacing",
+      "after": "calc(var(--space-xxs) * -1)"
+    },
+    {
+      "path": "src/styles/app.css",
+      "line": 72,
+      "text": ".app-header {border-bottom:1px solid var(--line)}",
+      "family": "border-width",
+      "after": "var(--border-m)"
+    },
+    {
+      "path": "src/styles/app.css",
+      "line": 102,
+      "text": ".icon-btn {gap:6px}",
+      "family": "spacing",
+      "after": "var(--space-s)"
+    },
+    {
+      "path": "src/styles/app.css",
+      "line": 106,
+      "text": ".icon-btn {border:1px solid var(--line)}",
+      "family": "border-width",
+      "after": "var(--border-m)"
+    },
+    {
+      "path": "src/styles/app.css",
+      "line": 110,
+      "text": ".icon-btn {font-size:13px}",
+      "family": "font-size",
+      "after": "var(--size-m)"
+    },
+    {
+      "path": "src/styles/app.css",
+      "line": 111,
+      "text": ".icon-btn {font-weight:500}",
+      "family": "font-weight",
+      "after": "var(--weight-body-medium)"
+    },
+    {
+      "path": "src/styles/app.css",
+      "line": 121,
+      "text": ".btn-count {font-family:var(--font-mono)}",
+      "family": "font-family",
+      "after": "var(--font-data)"
+    },
+    {
+      "path": "src/styles/app.css",
+      "line": 123,
+      "text": ".btn-count {font-size:12px}",
+      "family": "font-size",
+      "after": "var(--size-m)"
+    },
+    {
+      "path": "src/styles/app.css",
+      "line": 131,
+      "text": ".status-pill {gap:7px}",
+      "family": "spacing",
+      "after": "var(--space-m)"
+    },
+    {
+      "path": "src/styles/app.css",
+      "line": 134,
+      "text": ".status-pill {border:1px solid var(--line)}",
+      "family": "border-width",
+      "after": "var(--border-m)"
+    },
+    {
+      "path": "src/styles/app.css",
+      "line": 137,
+      "text": ".status-pill {font-family:var(--font-mono)}",
+      "family": "font-family",
+      "after": "var(--font-data)"
+    },
+    {
+      "path": "src/styles/app.css",
+      "line": 139,
+      "text": ".status-pill {font-size:11px}",
+      "family": "font-size",
+      "after": "var(--size-m)"
+    },
+    {
+      "path": "src/styles/app.css",
+      "line": 140,
+      "text": ".status-pill {letter-spacing:0.01em}",
+      "family": "letter-spacing",
+      "after": "var(--tracking-l)"
+    },
+    {
+      "path": "src/styles/app.css",
+      "line": 193,
+      "text": ".list-title-input {border:1px solid transparent}",
+      "family": "border-width",
+      "after": "var(--border-m)"
+    },
+    {
+      "path": "src/styles/app.css",
+      "line": 196,
+      "text": ".list-title-input {padding:2px 4px}",
+      "family": "spacing",
+      "after": "var(--space-xxs)"
+    },
+    {
+      "path": "src/styles/app.css",
+      "line": 196,
+      "text": ".list-title-input {padding:2px 4px}",
+      "family": "spacing",
+      "after": "var(--space-xs)"
+    },
+    {
+      "path": "src/styles/app.css",
+      "line": 197,
+      "text": ".list-title-input {margin-left:-4px}",
+      "family": "spacing",
+      "after": "calc(var(--space-xs) * -1)"
+    },
+    {
+      "path": "src/styles/app.css",
+      "line": 198,
+      "text": ".list-title-input {font-size:24px}",
+      "family": "font-size",
+      "after": "var(--display-size-xxs)"
+    },
+    {
+      "path": "src/styles/app.css",
+      "line": 199,
+      "text": ".list-title-input {font-weight:600}",
+      "family": "font-weight",
+      "after": "var(--weight-body-heavy)"
+    },
+    {
+      "path": "src/styles/app.css",
+      "line": 200,
+      "text": ".list-title-input {letter-spacing:-0.025em}",
+      "family": "letter-spacing",
+      "after": "var(--tracking-xs)"
+    },
+    {
+      "path": "src/styles/app.css",
+      "line": 216,
+      "text": ".progress-counter {font-family:var(--font-mono)}",
+      "family": "font-family",
+      "after": "var(--font-data)"
+    },
+    {
+      "path": "src/styles/app.css",
+      "line": 218,
+      "text": ".progress-counter {font-size:12px}",
+      "family": "font-size",
+      "after": "var(--size-m)"
+    },
+    {
+      "path": "src/styles/app.css",
+      "line": 262,
+      "text": ".composer-input {border:1px solid var(--line)}",
+      "family": "border-width",
+      "after": "var(--border-m)"
+    },
+    {
+      "path": "src/styles/app.css",
+      "line": 287,
+      "text": ".composer-submit {color:#FFFFFF}",
+      "family": "color",
+      "after": "var(--neutral-1)"
+    },
+    {
+      "path": "src/styles/app.css",
+      "line": 288,
+      "text": ".composer-submit {font-size:20px}",
+      "family": "font-size",
+      "after": "var(--size-xxl)"
+    },
+    {
+      "path": "src/styles/app.css",
+      "line": 289,
+      "text": ".composer-submit {font-weight:500}",
+      "family": "font-weight",
+      "after": "var(--weight-body-medium)"
+    },
+    {
+      "path": "src/styles/app.css",
+      "line": 309,
+      "text": ".task-list {margin:0}",
+      "family": "spacing",
+      "after": "var(--space-zero)"
+    },
+    {
+      "path": "src/styles/app.css",
+      "line": 310,
+      "text": ".task-list {padding:0}",
+      "family": "spacing",
+      "after": "var(--space-zero)"
+    },
+    {
+      "path": "src/styles/app.css",
+      "line": 312,
+      "text": ".task-list {border:1px solid var(--line)}",
+      "family": "border-width",
+      "after": "var(--border-m)"
+    },
+    {
+      "path": "src/styles/app.css",
+      "line": 323,
+      "text": ".task-row {border-bottom:1px solid var(--line)}",
+      "family": "border-width",
+      "after": "var(--border-m)"
+    },
+    {
+      "path": "src/styles/app.css",
+      "line": 343,
+      "text": ".task-check {border:1.5px solid var(--line-strong)}",
+      "family": "border-width",
+      "after": "var(--border-l)"
+    },
+    {
+      "path": "src/styles/app.css",
+      "line": 344,
+      "text": ".task-check {border-radius:3px}",
+      "family": "radius",
+      "after": "var(--radius-xs)"
+    },
+    {
+      "path": "src/styles/app.css",
+      "line": 346,
+      "text": ".task-check {color:#FFFFFF}",
+      "family": "color",
+      "after": "var(--neutral-1)"
+    },
+    {
+      "path": "src/styles/app.css",
+      "line": 362,
+      "text": ".task-check-btn {margin-left:-5px}",
+      "family": "spacing",
+      "after": "calc(var(--space-s) * -1)"
+    },
+    {
+      "path": "src/styles/app.css",
+      "line": 373,
+      "text": ".task-title-btn {padding:6px 0}",
+      "family": "spacing",
+      "after": "var(--space-zero)"
+    },
+    {
+      "path": "src/styles/app.css",
+      "line": 373,
+      "text": ".task-title-btn {padding:6px 0}",
+      "family": "spacing",
+      "after": "var(--space-s)"
+    },
+    {
+      "path": "src/styles/app.css",
+      "line": 375,
+      "text": ".task-title-btn {font-size:15px}",
+      "family": "font-size",
+      "after": "var(--size-l)"
+    },
+    {
+      "path": "src/styles/app.css",
+      "line": 388,
+      "text": ".task-edit-input {padding:4px 8px}",
+      "family": "spacing",
+      "after": "var(--space-xs)"
+    },
+    {
+      "path": "src/styles/app.css",
+      "line": 388,
+      "text": ".task-edit-input {padding:4px 8px}",
+      "family": "spacing",
+      "after": "var(--space-m)"
+    },
+    {
+      "path": "src/styles/app.css",
+      "line": 389,
+      "text": ".task-edit-input {margin-left:-8px}",
+      "family": "spacing",
+      "after": "calc(var(--space-m) * -1)"
+    },
+    {
+      "path": "src/styles/app.css",
+      "line": 390,
+      "text": ".task-edit-input {border:1px solid var(--signal-orange)}",
+      "family": "border-width",
+      "after": "var(--border-m)"
+    },
+    {
+      "path": "src/styles/app.css",
+      "line": 406,
+      "text": ".task-delete-btn {font-size:18px}",
+      "family": "font-size",
+      "after": "var(--size-xl)"
+    },
+    {
+      "path": "src/styles/app.css",
+      "line": 424,
+      "text": ".section-label {font-family:var(--font-mono)}",
+      "family": "font-family",
+      "after": "var(--font-data)"
+    },
+    {
+      "path": "src/styles/app.css",
+      "line": 425,
+      "text": ".section-label {font-size:11px}",
+      "family": "font-size",
+      "after": "var(--size-m)"
+    },
+    {
+      "path": "src/styles/app.css",
+      "line": 433,
+      "text": ".text-action {font-size:12px}",
+      "family": "font-size",
+      "after": "var(--size-m)"
+    },
+    {
+      "path": "src/styles/app.css",
+      "line": 434,
+      "text": ".text-action {font-weight:500}",
+      "family": "font-weight",
+      "after": "var(--weight-body-medium)"
+    },
+    {
+      "path": "src/styles/app.css",
+      "line": 436,
+      "text": ".text-action {padding:4px 8px}",
+      "family": "spacing",
+      "after": "var(--space-xs)"
+    },
+    {
+      "path": "src/styles/app.css",
+      "line": 436,
+      "text": ".text-action {padding:4px 8px}",
+      "family": "spacing",
+      "after": "var(--space-m)"
+    },
+    {
+      "path": "src/styles/app.css",
+      "line": 448,
+      "text": ".empty-state {border:1px dashed var(--line-strong)}",
+      "family": "border-width",
+      "after": "var(--border-m)"
+    },
+    {
+      "path": "src/styles/app.css",
+      "line": 462,
+      "text": ".empty-mark {gap:4px}",
+      "family": "spacing",
+      "after": "var(--space-xs)"
+    },
+    {
+      "path": "src/styles/app.css",
+      "line": 468,
+      "text": ".empty-mark span {border-radius:1.5px}",
+      "family": "radius",
+      "after": "var(--radius-xs)"
+    },
+    {
+      "path": "src/styles/app.css",
+      "line": 477,
+      "text": ".empty-title {margin:0}",
+      "family": "spacing",
+      "after": "var(--space-zero)"
+    },
+    {
+      "path": "src/styles/app.css",
+      "line": 478,
+      "text": ".empty-title {font-size:15px}",
+      "family": "font-size",
+      "after": "var(--size-l)"
+    },
+    {
+      "path": "src/styles/app.css",
+      "line": 479,
+      "text": ".empty-title {font-weight:600}",
+      "family": "font-weight",
+      "after": "var(--weight-body-heavy)"
+    },
+    {
+      "path": "src/styles/app.css",
+      "line": 484,
+      "text": ".empty-copy {margin:0}",
+      "family": "spacing",
+      "after": "var(--space-zero)"
+    },
+    {
+      "path": "src/styles/app.css",
+      "line": 486,
+      "text": ".empty-copy {font-size:13px}",
+      "family": "font-size",
+      "after": "var(--size-m)"
+    },
+    {
+      "path": "src/styles/app.css",
+      "line": 499,
+      "text": ".app-footer {font-family:var(--font-mono)}",
+      "family": "font-family",
+      "after": "var(--font-data)"
+    },
+    {
+      "path": "src/styles/app.css",
+      "line": 500,
+      "text": ".app-footer {font-size:11px}",
+      "family": "font-size",
+      "after": "var(--size-m)"
+    },
+    {
+      "path": "src/styles/app.css",
+      "line": 521,
+      "text": ".drawer-panel {border-top:1px solid var(--line-strong)}",
+      "family": "border-width",
+      "after": "var(--border-m)"
+    },
+    {
+      "path": "src/styles/app.css",
+      "line": 540,
+      "text": ".drawer-panel {border-left:1px solid var(--line-strong)}",
+      "family": "border-width",
+      "after": "var(--border-m)"
+    },
+    {
+      "path": "src/styles/app.css",
+      "line": 541,
+      "text": ".drawer-panel {border-radius:0}",
+      "family": "radius",
+      "after": "var(--radius-zero)"
+    },
+    {
+      "path": "src/styles/app.css",
+      "line": 566,
+      "text": ".drawer-header {border-bottom:1px solid var(--line)}",
+      "family": "border-width",
+      "after": "var(--border-m)"
+    },
+    {
+      "path": "src/styles/app.css",
+      "line": 570,
+      "text": ".drawer-title {margin:0}",
+      "family": "spacing",
+      "after": "var(--space-zero)"
+    },
+    {
+      "path": "src/styles/app.css",
+      "line": 571,
+      "text": ".drawer-title {font-size:16px}",
+      "family": "font-size",
+      "after": "var(--size-l)"
+    },
+    {
+      "path": "src/styles/app.css",
+      "line": 572,
+      "text": ".drawer-title {font-weight:600}",
+      "family": "font-weight",
+      "after": "var(--weight-body-heavy)"
+    },
+    {
+      "path": "src/styles/app.css",
+      "line": 573,
+      "text": ".drawer-title {letter-spacing:-0.015em}",
+      "family": "letter-spacing",
+      "after": "var(--tracking-xs)"
+    },
+    {
+      "path": "src/styles/app.css",
+      "line": 582,
+      "text": ".drawer-close {border:1px solid var(--line)}",
+      "family": "border-width",
+      "after": "var(--border-m)"
+    },
+    {
+      "path": "src/styles/app.css",
+      "line": 585,
+      "text": ".drawer-close {font-size:18px}",
+      "family": "font-size",
+      "after": "var(--size-xl)"
+    },
+    {
+      "path": "src/styles/app.css",
+      "line": 619,
+      "text": ".btn-primary {color:#FFFFFF}",
+      "family": "color",
+      "after": "var(--neutral-1)"
+    },
+    {
+      "path": "src/styles/app.css",
+      "line": 620,
+      "text": ".btn-primary {font-size:14px}",
+      "family": "font-size",
+      "after": "var(--size-l)"
+    },
+    {
+      "path": "src/styles/app.css",
+      "line": 621,
+      "text": ".btn-primary {font-weight:600}",
+      "family": "font-weight",
+      "after": "var(--weight-body-heavy)"
+    },
+    {
+      "path": "src/styles/app.css",
+      "line": 636,
+      "text": ".btn-secondary {border:1px solid var(--line-strong)}",
+      "family": "border-width",
+      "after": "var(--border-m)"
+    },
+    {
+      "path": "src/styles/app.css",
+      "line": 640,
+      "text": ".btn-secondary {font-size:14px}",
+      "family": "font-size",
+      "after": "var(--size-l)"
+    },
+    {
+      "path": "src/styles/app.css",
+      "line": 641,
+      "text": ".btn-secondary {font-weight:500}",
+      "family": "font-weight",
+      "after": "var(--weight-body-medium)"
+    },
+    {
+      "path": "src/styles/app.css",
+      "line": 653,
+      "text": ".btn-chip {border:1px solid var(--line)}",
+      "family": "border-width",
+      "after": "var(--border-m)"
+    },
+    {
+      "path": "src/styles/app.css",
+      "line": 656,
+      "text": ".btn-chip {font-family:var(--font-mono)}",
+      "family": "font-family",
+      "after": "var(--font-data)"
+    },
+    {
+      "path": "src/styles/app.css",
+      "line": 657,
+      "text": ".btn-chip {font-size:11px}",
+      "family": "font-size",
+      "after": "var(--size-m)"
+    },
+    {
+      "path": "src/styles/app.css",
+      "line": 670,
+      "text": ".field-input {border:1px solid var(--line)}",
+      "family": "border-width",
+      "after": "var(--border-m)"
+    },
+    {
+      "path": "src/styles/app.css",
+      "line": 677,
+      "text": ".field-input--mono {font-family:var(--font-mono)}",
+      "family": "font-family",
+      "after": "var(--font-data)"
+    },
+    {
+      "path": "src/styles/app.css",
+      "line": 678,
+      "text": ".field-input--mono {font-size:12px}",
+      "family": "font-size",
+      "after": "var(--size-m)"
+    },
+    {
+      "path": "src/styles/app.css",
+      "line": 698,
+      "text": ".helper-text {margin:0}",
+      "family": "spacing",
+      "after": "var(--space-zero)"
+    },
+    {
+      "path": "src/styles/app.css",
+      "line": 699,
+      "text": ".helper-text {font-size:12px}",
+      "family": "font-size",
+      "after": "var(--size-m)"
+    },
+    {
+      "path": "src/styles/app.css",
+      "line": 705,
+      "text": ".error-text {margin:0}",
+      "family": "spacing",
+      "after": "var(--space-zero)"
+    },
+    {
+      "path": "src/styles/app.css",
+      "line": 706,
+      "text": ".error-text {font-size:12px}",
+      "family": "font-size",
+      "after": "var(--size-m)"
+    },
+    {
+      "path": "src/styles/app.css",
+      "line": 711,
+      "text": ".success-text {margin:0}",
+      "family": "spacing",
+      "after": "var(--space-zero)"
+    },
+    {
+      "path": "src/styles/app.css",
+      "line": 712,
+      "text": ".success-text {font-size:12px}",
+      "family": "font-size",
+      "after": "var(--size-m)"
+    },
+    {
+      "path": "src/styles/app.css",
+      "line": 719,
+      "text": ".switcher-list {margin:0}",
+      "family": "spacing",
+      "after": "var(--space-zero)"
+    },
+    {
+      "path": "src/styles/app.css",
+      "line": 720,
+      "text": ".switcher-list {padding:0}",
+      "family": "spacing",
+      "after": "var(--space-zero)"
+    },
+    {
+      "path": "src/styles/app.css",
+      "line": 721,
+      "text": ".switcher-list {border:1px solid var(--line)}",
+      "family": "border-width",
+      "after": "var(--border-m)"
+    },
+    {
+      "path": "src/styles/app.css",
+      "line": 729,
+      "text": ".switcher-item {border-bottom:1px solid var(--line)}",
+      "family": "border-width",
+      "after": "var(--border-m)"
+    },
+    {
+      "path": "src/styles/app.css",
+      "line": 756,
+      "text": ".switcher-meta {gap:2px}",
+      "family": "spacing",
+      "after": "var(--space-xxs)"
+    },
+    {
+      "path": "src/styles/app.css",
+      "line": 760,
+      "text": ".switcher-name {font-size:14px}",
+      "family": "font-size",
+      "after": "var(--size-l)"
+    },
+    {
+      "path": "src/styles/app.css",
+      "line": 761,
+      "text": ".switcher-name {font-weight:500}",
+      "family": "font-weight",
+      "after": "var(--weight-body-medium)"
+    },
+    {
+      "path": "src/styles/app.css",
+      "line": 769,
+      "text": ".switcher-time {font-family:var(--font-mono)}",
+      "family": "font-family",
+      "after": "var(--font-data)"
+    },
+    {
+      "path": "src/styles/app.css",
+      "line": 770,
+      "text": ".switcher-time {font-size:11px}",
+      "family": "font-size",
+      "after": "var(--size-m)"
+    },
+    {
+      "path": "src/styles/app.css",
+      "line": 781,
+      "text": ".switcher-remove {font-size:16px}",
+      "family": "font-size",
+      "after": "var(--size-l)"
+    },
+    {
+      "path": "src/styles/app.css",
+      "line": 795,
+      "text": ".qr-frame {border:1px solid var(--line)}",
+      "family": "border-width",
+      "after": "var(--border-m)"
+    },
+    {
+      "path": "src/styles/app.css",
+      "line": 811,
+      "text": ".share-url-box {border:1px solid var(--line)}",
+      "family": "border-width",
+      "after": "var(--border-m)"
+    },
+    {
+      "path": "src/styles/app.css",
+      "line": 814,
+      "text": ".share-url-box {font-family:var(--font-mono)}",
+      "family": "font-family",
+      "after": "var(--font-data)"
+    },
+    {
+      "path": "src/styles/app.css",
+      "line": 815,
+      "text": ".share-url-box {font-size:11px}",
+      "family": "font-size",
+      "after": "var(--size-m)"
+    },
+    {
+      "path": "src/styles/app.css",
+      "line": 825,
+      "text": ".nfc-meter {font-family:var(--font-mono)}",
+      "family": "font-family",
+      "after": "var(--font-data)"
+    },
+    {
+      "path": "src/styles/app.css",
+      "line": 827,
+      "text": ".nfc-meter {font-size:11px}",
+      "family": "font-size",
+      "after": "var(--size-m)"
+    },
+    {
+      "path": "src/styles/app.css",
+      "line": 835,
+      "text": ".telemetry-grid {gap:1px}",
+      "family": "spacing",
+      "after": "var(--space-xxs)"
+    },
+    {
+      "path": "src/styles/app.css",
+      "line": 837,
+      "text": ".telemetry-grid {border:1px solid var(--line)}",
+      "family": "border-width",
+      "after": "var(--border-m)"
+    },
+    {
+      "path": "src/styles/app.css",
+      "line": 847,
+      "text": ".telemetry-cell {gap:4px}",
+      "family": "spacing",
+      "after": "var(--space-xs)"
+    },
+    {
+      "path": "src/styles/app.css",
+      "line": 851,
+      "text": ".telemetry-label {font-family:var(--font-mono)}",
+      "family": "font-family",
+      "after": "var(--font-data)"
+    },
+    {
+      "path": "src/styles/app.css",
+      "line": 852,
+      "text": ".telemetry-label {font-size:10px}",
+      "family": "font-size",
+      "after": "var(--size-s)"
+    },
+    {
+      "path": "src/styles/app.css",
+      "line": 861,
+      "text": ".telemetry-value {gap:6px}",
+      "family": "spacing",
+      "after": "var(--space-s)"
+    },
+    {
+      "path": "src/styles/app.css",
+      "line": 862,
+      "text": ".telemetry-value {font-family:var(--font-mono)}",
+      "family": "font-family",
+      "after": "var(--font-data)"
+    },
+    {
+      "path": "src/styles/app.css",
+      "line": 864,
+      "text": ".telemetry-value {font-size:12px}",
+      "family": "font-size",
+      "after": "var(--size-m)"
+    },
+    {
+      "path": "src/styles/app.css",
+      "line": 865,
+      "text": ".telemetry-value {font-weight:500}",
+      "family": "font-weight",
+      "after": "var(--weight-data-medium)"
+    },
+    {
+      "path": "src/styles/app.css",
+      "line": 872,
+      "text": ".relay-list {margin:0}",
+      "family": "spacing",
+      "after": "var(--space-zero)"
+    },
+    {
+      "path": "src/styles/app.css",
+      "line": 873,
+      "text": ".relay-list {padding:0}",
+      "family": "spacing",
+      "after": "var(--space-zero)"
+    },
+    {
+      "path": "src/styles/app.css",
+      "line": 874,
+      "text": ".relay-list {border:1px solid var(--line)}",
+      "family": "border-width",
+      "after": "var(--border-m)"
+    },
+    {
+      "path": "src/styles/app.css",
+      "line": 884,
+      "text": ".relay-row {border-bottom:1px solid var(--line)}",
+      "family": "border-width",
+      "after": "var(--border-m)"
+    },
+    {
+      "path": "src/styles/app.css",
+      "line": 896,
+      "text": ".relay-info {gap:2px}",
+      "family": "spacing",
+      "after": "var(--space-xxs)"
+    },
+    {
+      "path": "src/styles/app.css",
+      "line": 900,
+      "text": ".relay-url {font-family:var(--font-mono)}",
+      "family": "font-family",
+      "after": "var(--font-data)"
+    },
+    {
+      "path": "src/styles/app.css",
+      "line": 901,
+      "text": ".relay-url {font-size:12px}",
+      "family": "font-size",
+      "after": "var(--size-m)"
+    },
+    {
+      "path": "src/styles/app.css",
+      "line": 909,
+      "text": ".relay-state {font-family:var(--font-mono)}",
+      "family": "font-family",
+      "after": "var(--font-data)"
+    },
+    {
+      "path": "src/styles/app.css",
+      "line": 910,
+      "text": ".relay-state {font-size:10px}",
+      "family": "font-size",
+      "after": "var(--size-s)"
+    },
+    {
+      "path": "src/styles/app.css",
+      "line": 17,
+      "text": "line-height: 1.45;",
+      "family": "line-height",
+      "after": "var(--line-l)"
+    },
+    {
+      "path": "src/styles/app.css",
+      "line": 16,
+      "text": "letter-spacing (added)",
+      "family": "letter-spacing",
+      "after": "var(--letter-spacing-l)"
+    },
+    {
+      "path": "src/styles/app.css",
+      "line": 110,
+      "text": "line-height (added)",
+      "family": "line-height",
+      "after": "var(--line-m)"
+    },
+    {
+      "path": "src/styles/app.css",
+      "line": 110,
+      "text": "letter-spacing (added)",
+      "family": "letter-spacing",
+      "after": "var(--letter-spacing-m)"
+    },
+    {
+      "path": "src/styles/app.css",
+      "line": 123,
+      "text": "line-height (added)",
+      "family": "line-height",
+      "after": "var(--line-m)"
+    },
+    {
+      "path": "src/styles/app.css",
+      "line": 123,
+      "text": "letter-spacing (added)",
+      "family": "letter-spacing",
+      "after": "var(--letter-spacing-m)"
+    },
+    {
+      "path": "src/styles/app.css",
+      "line": 139,
+      "text": "line-height (added)",
+      "family": "line-height",
+      "after": "var(--line-m)"
+    },
+    {
+      "path": "src/styles/app.css",
+      "line": 140,
+      "text": "letter-spacing: var(--tracking-l);",
+      "family": "letter-spacing",
+      "after": "var(--letter-spacing-m)"
+    },
+    {
+      "path": "src/styles/app.css",
+      "line": 201,
+      "text": "line-height: 1.2;",
+      "family": "line-height",
+      "after": "var(--display-line-xxs)"
+    },
+    {
+      "path": "src/styles/app.css",
+      "line": 200,
+      "text": "letter-spacing: var(--tracking-xs);",
+      "family": "letter-spacing",
+      "after": "var(--display-letter-spacing-xxs)"
+    },
+    {
+      "path": "src/styles/app.css",
+      "line": 218,
+      "text": "line-height (added)",
+      "family": "line-height",
+      "after": "var(--line-m)"
+    },
+    {
+      "path": "src/styles/app.css",
+      "line": 218,
+      "text": "letter-spacing (added)",
+      "family": "letter-spacing",
+      "after": "var(--letter-spacing-m)"
+    },
+    {
+      "path": "src/styles/app.css",
+      "line": 288,
+      "text": "line-height (added)",
+      "family": "line-height",
+      "after": "var(--line-xxl)"
+    },
+    {
+      "path": "src/styles/app.css",
+      "line": 288,
+      "text": "letter-spacing (added)",
+      "family": "letter-spacing",
+      "after": "var(--letter-spacing-xxl)"
+    },
+    {
+      "path": "src/styles/app.css",
+      "line": 375,
+      "text": "line-height (added)",
+      "family": "line-height",
+      "after": "var(--line-l)"
+    },
+    {
+      "path": "src/styles/app.css",
+      "line": 375,
+      "text": "letter-spacing (added)",
+      "family": "letter-spacing",
+      "after": "var(--letter-spacing-l)"
+    },
+    {
+      "path": "src/styles/app.css",
+      "line": 406,
+      "text": "letter-spacing (added)",
+      "family": "letter-spacing",
+      "after": "var(--letter-spacing-xl)"
+    },
+    {
+      "path": "src/styles/app.css",
+      "line": 425,
+      "text": "line-height (added)",
+      "family": "line-height",
+      "after": "var(--line-m)"
+    },
+    {
+      "path": "src/styles/app.css",
+      "line": 433,
+      "text": "line-height (added)",
+      "family": "line-height",
+      "after": "var(--line-m)"
+    },
+    {
+      "path": "src/styles/app.css",
+      "line": 433,
+      "text": "letter-spacing (added)",
+      "family": "letter-spacing",
+      "after": "var(--letter-spacing-m)"
+    },
+    {
+      "path": "src/styles/app.css",
+      "line": 478,
+      "text": "line-height (added)",
+      "family": "line-height",
+      "after": "var(--line-l)"
+    },
+    {
+      "path": "src/styles/app.css",
+      "line": 478,
+      "text": "letter-spacing (added)",
+      "family": "letter-spacing",
+      "after": "var(--letter-spacing-l)"
+    },
+    {
+      "path": "src/styles/app.css",
+      "line": 486,
+      "text": "line-height (added)",
+      "family": "line-height",
+      "after": "var(--line-m)"
+    },
+    {
+      "path": "src/styles/app.css",
+      "line": 486,
+      "text": "letter-spacing (added)",
+      "family": "letter-spacing",
+      "after": "var(--letter-spacing-m)"
+    },
+    {
+      "path": "src/styles/app.css",
+      "line": 500,
+      "text": "line-height (added)",
+      "family": "line-height",
+      "after": "var(--line-m)"
+    },
+    {
+      "path": "src/styles/app.css",
+      "line": 500,
+      "text": "letter-spacing (added)",
+      "family": "letter-spacing",
+      "after": "var(--letter-spacing-m)"
+    },
+    {
+      "path": "src/styles/app.css",
+      "line": 571,
+      "text": "line-height (added)",
+      "family": "line-height",
+      "after": "var(--line-l)"
+    },
+    {
+      "path": "src/styles/app.css",
+      "line": 573,
+      "text": "letter-spacing: var(--tracking-xs);",
+      "family": "letter-spacing",
+      "after": "var(--letter-spacing-l)"
+    },
+    {
+      "path": "src/styles/app.css",
+      "line": 585,
+      "text": "line-height (added)",
+      "family": "line-height",
+      "after": "var(--line-xl)"
+    },
+    {
+      "path": "src/styles/app.css",
+      "line": 585,
+      "text": "letter-spacing (added)",
+      "family": "letter-spacing",
+      "after": "var(--letter-spacing-xl)"
+    },
+    {
+      "path": "src/styles/app.css",
+      "line": 620,
+      "text": "line-height (added)",
+      "family": "line-height",
+      "after": "var(--line-l)"
+    },
+    {
+      "path": "src/styles/app.css",
+      "line": 620,
+      "text": "letter-spacing (added)",
+      "family": "letter-spacing",
+      "after": "var(--letter-spacing-l)"
+    },
+    {
+      "path": "src/styles/app.css",
+      "line": 640,
+      "text": "line-height (added)",
+      "family": "line-height",
+      "after": "var(--line-l)"
+    },
+    {
+      "path": "src/styles/app.css",
+      "line": 640,
+      "text": "letter-spacing (added)",
+      "family": "letter-spacing",
+      "after": "var(--letter-spacing-l)"
+    },
+    {
+      "path": "src/styles/app.css",
+      "line": 657,
+      "text": "line-height (added)",
+      "family": "line-height",
+      "after": "var(--line-m)"
+    },
+    {
+      "path": "src/styles/app.css",
+      "line": 657,
+      "text": "letter-spacing (added)",
+      "family": "letter-spacing",
+      "after": "var(--letter-spacing-m)"
+    },
+    {
+      "path": "src/styles/app.css",
+      "line": 678,
+      "text": "line-height (added)",
+      "family": "line-height",
+      "after": "var(--line-m)"
+    },
+    {
+      "path": "src/styles/app.css",
+      "line": 678,
+      "text": "letter-spacing (added)",
+      "family": "letter-spacing",
+      "after": "var(--letter-spacing-m)"
+    },
+    {
+      "path": "src/styles/app.css",
+      "line": 700,
+      "text": "line-height: 1.45;",
+      "family": "line-height",
+      "after": "var(--line-m)"
+    },
+    {
+      "path": "src/styles/app.css",
+      "line": 699,
+      "text": "letter-spacing (added)",
+      "family": "letter-spacing",
+      "after": "var(--letter-spacing-m)"
+    },
+    {
+      "path": "src/styles/app.css",
+      "line": 706,
+      "text": "line-height (added)",
+      "family": "line-height",
+      "after": "var(--line-m)"
+    },
+    {
+      "path": "src/styles/app.css",
+      "line": 706,
+      "text": "letter-spacing (added)",
+      "family": "letter-spacing",
+      "after": "var(--letter-spacing-m)"
+    },
+    {
+      "path": "src/styles/app.css",
+      "line": 712,
+      "text": "line-height (added)",
+      "family": "line-height",
+      "after": "var(--line-m)"
+    },
+    {
+      "path": "src/styles/app.css",
+      "line": 712,
+      "text": "letter-spacing (added)",
+      "family": "letter-spacing",
+      "after": "var(--letter-spacing-m)"
+    },
+    {
+      "path": "src/styles/app.css",
+      "line": 760,
+      "text": "line-height (added)",
+      "family": "line-height",
+      "after": "var(--line-l)"
+    },
+    {
+      "path": "src/styles/app.css",
+      "line": 760,
+      "text": "letter-spacing (added)",
+      "family": "letter-spacing",
+      "after": "var(--letter-spacing-l)"
+    },
+    {
+      "path": "src/styles/app.css",
+      "line": 770,
+      "text": "line-height (added)",
+      "family": "line-height",
+      "after": "var(--line-m)"
+    },
+    {
+      "path": "src/styles/app.css",
+      "line": 770,
+      "text": "letter-spacing (added)",
+      "family": "letter-spacing",
+      "after": "var(--letter-spacing-m)"
+    },
+    {
+      "path": "src/styles/app.css",
+      "line": 781,
+      "text": "line-height (added)",
+      "family": "line-height",
+      "after": "var(--line-l)"
+    },
+    {
+      "path": "src/styles/app.css",
+      "line": 781,
+      "text": "letter-spacing (added)",
+      "family": "letter-spacing",
+      "after": "var(--letter-spacing-l)"
+    },
+    {
+      "path": "src/styles/app.css",
+      "line": 815,
+      "text": "line-height (added)",
+      "family": "line-height",
+      "after": "var(--line-m)"
+    },
+    {
+      "path": "src/styles/app.css",
+      "line": 815,
+      "text": "letter-spacing (added)",
+      "family": "letter-spacing",
+      "after": "var(--letter-spacing-m)"
+    },
+    {
+      "path": "src/styles/app.css",
+      "line": 827,
+      "text": "line-height (added)",
+      "family": "line-height",
+      "after": "var(--line-m)"
+    },
+    {
+      "path": "src/styles/app.css",
+      "line": 827,
+      "text": "letter-spacing (added)",
+      "family": "letter-spacing",
+      "after": "var(--letter-spacing-m)"
+    },
+    {
+      "path": "src/styles/app.css",
+      "line": 852,
+      "text": "line-height (added)",
+      "family": "line-height",
+      "after": "var(--line-s)"
+    },
+    {
+      "path": "src/styles/app.css",
+      "line": 864,
+      "text": "line-height (added)",
+      "family": "line-height",
+      "after": "var(--line-m)"
+    },
+    {
+      "path": "src/styles/app.css",
+      "line": 864,
+      "text": "letter-spacing (added)",
+      "family": "letter-spacing",
+      "after": "var(--letter-spacing-m)"
+    },
+    {
+      "path": "src/styles/app.css",
+      "line": 901,
+      "text": "line-height (added)",
+      "family": "line-height",
+      "after": "var(--line-m)"
+    },
+    {
+      "path": "src/styles/app.css",
+      "line": 901,
+      "text": "letter-spacing (added)",
+      "family": "letter-spacing",
+      "after": "var(--letter-spacing-m)"
+    },
+    {
+      "path": "src/styles/app.css",
+      "line": 910,
+      "text": "line-height (added)",
+      "family": "line-height",
+      "after": "var(--line-s)"
+    },
+    {
+      "path": "src/styles/tokens.css",
+      "line": 9,
+      "text": "--bg-ground: #F5F4F0",
+      "family": "token",
+      "after": "var(--neutral-2)"
+    },
+    {
+      "path": "src/styles/tokens.css",
+      "line": 10,
+      "text": "--bg-surface: #FFFFFF",
+      "family": "token",
+      "after": "var(--neutral-1)"
+    },
+    {
+      "path": "src/styles/tokens.css",
+      "line": 11,
+      "text": "--bg-well: #ECEAE4",
+      "family": "token",
+      "after": "var(--neutral-4)"
+    },
+    {
+      "path": "src/styles/tokens.css",
+      "line": 12,
+      "text": "--bg-hover: #F0EFEA",
+      "family": "token",
+      "after": "var(--neutral-3)"
+    },
+    {
+      "path": "src/styles/tokens.css",
+      "line": 15,
+      "text": "--ink-primary: #1C1C1B",
+      "family": "token",
+      "after": "var(--neutral-10)"
+    },
+    {
+      "path": "src/styles/tokens.css",
+      "line": 16,
+      "text": "--ink-secondary: #666560",
+      "family": "token",
+      "after": "var(--neutral-9)"
+    },
+    {
+      "path": "src/styles/tokens.css",
+      "line": 17,
+      "text": "--ink-muted: #8A8882",
+      "family": "token",
+      "after": "var(--neutral-7)"
+    },
+    {
+      "path": "src/styles/tokens.css",
+      "line": 18,
+      "text": "--ink-inverse: #FFFFFF",
+      "family": "token",
+      "after": "var(--neutral-1)"
+    },
+    {
+      "path": "src/styles/tokens.css",
+      "line": 21,
+      "text": "--line: #DCDAD3",
+      "family": "token",
+      "after": "var(--neutral-5)"
+    },
+    {
+      "path": "src/styles/tokens.css",
+      "line": 22,
+      "text": "--line-strong: #C5C2B8",
+      "family": "token",
+      "after": "var(--neutral-6)"
+    },
+    {
+      "path": "src/styles/tokens.css",
+      "line": 25,
+      "text": "--signal-orange: #E1521E",
+      "family": "token",
+      "after": "var(--color-1)"
+    },
+    {
+      "path": "src/styles/tokens.css",
+      "line": 26,
+      "text": "--signal-orange-hover: #C94616",
+      "family": "token",
+      "after": "var(--color-1)"
+    },
+    {
+      "path": "src/styles/tokens.css",
+      "line": 27,
+      "text": "--signal-emerald: #1B7F5C",
+      "family": "token",
+      "after": "var(--success)"
+    },
+    {
+      "path": "src/styles/tokens.css",
+      "line": 28,
+      "text": "--signal-amber: #C47D0E",
+      "family": "token",
+      "after": "var(--warning)"
+    },
+    {
+      "path": "src/styles/tokens.css",
+      "line": 29,
+      "text": "--signal-slate: #78766F",
+      "family": "token",
+      "after": "var(--neutral-8)"
+    },
+    {
+      "path": "src/styles/tokens.css",
+      "line": 30,
+      "text": "--signal-danger: #B42318",
+      "family": "token",
+      "after": "var(--error)"
+    },
+    {
+      "path": "src/styles/tokens.css",
+      "line": 33,
+      "text": "--backdrop: rgba(28, 28, 27, 0.36)",
+      "family": "token",
+      "after": "var(--neutral-10-translucent)"
+    },
+    {
+      "path": "src/styles/tokens.css",
+      "line": 36,
+      "text": "--font-sans: \"Inter\", -apple-system, BlinkMacSystemFont, \"Helvetica Neue\", Arial, sans-serif",
+      "family": "token",
+      "after": "var(--font-body)"
+    },
+    {
+      "path": "src/styles/tokens.css",
+      "line": 37,
+      "text": "--font-mono: ui-monospace, \"SF Mono\", \"Cascadia Mono\", Menlo, Consolas, monospace",
+      "family": "token",
+      "after": "var(--font-data)"
+    },
+    {
+      "path": "src/styles/tokens.css",
+      "line": 40,
+      "text": "--space-1: 4px",
+      "family": "token",
+      "after": "var(--space-xs)"
+    },
+    {
+      "path": "src/styles/tokens.css",
+      "line": 41,
+      "text": "--space-2: 8px",
+      "family": "token",
+      "after": "var(--space-m)"
+    },
+    {
+      "path": "src/styles/tokens.css",
+      "line": 42,
+      "text": "--space-3: 12px",
+      "family": "token",
+      "after": "var(--space-l)"
+    },
+    {
+      "path": "src/styles/tokens.css",
+      "line": 43,
+      "text": "--space-4: 16px",
+      "family": "token",
+      "after": "var(--space-xl)"
+    },
+    {
+      "path": "src/styles/tokens.css",
+      "line": 44,
+      "text": "--space-5: 20px",
+      "family": "token",
+      "after": "var(--space-xxl)"
+    },
+    {
+      "path": "src/styles/tokens.css",
+      "line": 45,
+      "text": "--space-6: 24px",
+      "family": "token",
+      "after": "calc(var(--space-xxl) * 1)"
+    },
+    {
+      "path": "src/styles/tokens.css",
+      "line": 46,
+      "text": "--space-8: 32px",
+      "family": "token",
+      "after": "calc(var(--space-xxl) * 4 / 3)"
+    },
+    {
+      "path": "src/styles/tokens.css",
+      "line": 49,
+      "text": "--radius-sm: 4px",
+      "family": "token",
+      "after": "var(--radius-xs)"
+    },
+    {
+      "path": "src/styles/tokens.css",
+      "line": 50,
+      "text": "--radius-md: 6px",
+      "family": "token",
+      "after": "var(--radius-s)"
+    },
+    {
+      "path": "src/styles/tokens.css",
+      "line": 51,
+      "text": "--radius-lg: 10px",
+      "family": "token",
+      "after": "var(--radius-l)"
+    },
+    {
+      "path": "src/styles/tokens.css",
+      "line": 52,
+      "text": "--radius-pill: 999px",
+      "family": "token",
+      "after": "var(--radius-full)"
+    },
+    {
+      "path": "src/styles/tokens.css",
+      "line": 61,
+      "text": "--bg-ground: #141413",
+      "family": "token",
+      "after": "var(--neutral-2)"
+    },
+    {
+      "path": "src/styles/tokens.css",
+      "line": 62,
+      "text": "--bg-surface: #1C1C1B",
+      "family": "token",
+      "after": "var(--neutral-1)"
+    },
+    {
+      "path": "src/styles/tokens.css",
+      "line": 63,
+      "text": "--bg-well: #242422",
+      "family": "token",
+      "after": "var(--neutral-4)"
+    },
+    {
+      "path": "src/styles/tokens.css",
+      "line": 64,
+      "text": "--bg-hover: #262624",
+      "family": "token",
+      "after": "var(--neutral-3)"
+    },
+    {
+      "path": "src/styles/tokens.css",
+      "line": 66,
+      "text": "--ink-primary: #F2F1EC",
+      "family": "token",
+      "after": "var(--neutral-10)"
+    },
+    {
+      "path": "src/styles/tokens.css",
+      "line": 67,
+      "text": "--ink-secondary: #9E9C95",
+      "family": "token",
+      "after": "var(--neutral-9)"
+    },
+    {
+      "path": "src/styles/tokens.css",
+      "line": 68,
+      "text": "--ink-muted: #76746E",
+      "family": "token",
+      "after": "var(--neutral-7)"
+    },
+    {
+      "path": "src/styles/tokens.css",
+      "line": 69,
+      "text": "--ink-inverse: #141413",
+      "family": "token",
+      "after": "var(--neutral-1)"
+    },
+    {
+      "path": "src/styles/tokens.css",
+      "line": 71,
+      "text": "--line: #2E2E2B",
+      "family": "token",
+      "after": "var(--neutral-5)"
+    },
+    {
+      "path": "src/styles/tokens.css",
+      "line": 72,
+      "text": "--line-strong: #42423D",
+      "family": "token",
+      "after": "var(--neutral-6)"
+    },
+    {
+      "path": "src/styles/tokens.css",
+      "line": 74,
+      "text": "--signal-orange: #F06424",
+      "family": "token",
+      "after": "var(--color-1)"
+    },
+    {
+      "path": "src/styles/tokens.css",
+      "line": 75,
+      "text": "--signal-orange-hover: #FF7538",
+      "family": "token",
+      "after": "var(--color-1)"
+    },
+    {
+      "path": "src/styles/tokens.css",
+      "line": 76,
+      "text": "--signal-emerald: #34B382",
+      "family": "token",
+      "after": "var(--success)"
+    },
+    {
+      "path": "src/styles/tokens.css",
+      "line": 77,
+      "text": "--signal-amber: #E09B2D",
+      "family": "token",
+      "after": "var(--warning)"
+    },
+    {
+      "path": "src/styles/tokens.css",
+      "line": 78,
+      "text": "--signal-slate: #78766F",
+      "family": "token",
+      "after": "var(--neutral-8)"
+    },
+    {
+      "path": "src/styles/tokens.css",
+      "line": 79,
+      "text": "--signal-danger: #F04438",
+      "family": "token",
+      "after": "var(--error)"
+    },
+    {
+      "path": "src/styles/tokens.css",
+      "line": 81,
+      "text": "--backdrop: rgba(0, 0, 0, 0.58)",
+      "family": "token",
+      "after": "var(--neutral-10-translucent)"
+    }
+  ],
+  "skipped": [],
+  "kept": [
+    {
+      "key": "letter-spacing:0.04em",
+      "family": "letter-spacing",
+      "value": "0.04em",
+      "reason": "range"
+    },
+    {
+      "key": "letter-spacing:0.06em",
+      "family": "letter-spacing",
+      "value": "0.06em",
+      "reason": "range"
+    }
+  ],
+  "overrides": [
+    {
+      "path": "src/styles/app.css",
+      "line": 407,
+      "text": "line-height: 1;",
+      "style": "Body XL",
+      "kind": "line-height",
+      "reason": "edge"
+    },
+    {
+      "path": "src/styles/app.css",
+      "line": 427,
+      "text": "letter-spacing: 0.06em;",
+      "style": "Body M",
+      "kind": "letter-spacing",
+      "reason": "kept"
+    },
+    {
+      "path": "src/styles/app.css",
+      "line": 854,
+      "text": "letter-spacing: 0.06em;",
+      "style": "Body S",
+      "kind": "letter-spacing",
+      "reason": "kept"
+    },
+    {
+      "path": "src/styles/app.css",
+      "line": 912,
+      "text": "letter-spacing: 0.04em;",
+      "style": "Body S",
+      "kind": "letter-spacing",
+      "reason": "kept"
+    }
+  ],
+  "choices": [],
+  "tidied": [],
+  "multiples": [
+    {
+      "label": "XXL × 4/3",
+      "value": "calc(var(--space-xxl) * 4 / 3)",
+      "px": 30.67,
+      "uses": 1,
+      "files": 1,
+      "examples": [
+        {
+          "text": "--space-8: calc(var(--space-xxl) * 4 / 3)",
+          "uses": 1
+        }
+      ]
+    },
+    {
+      "label": "XXL × 1",
+      "value": "calc(var(--space-xxl) * 1)",
+      "px": 23,
+      "uses": 1,
+      "files": 1,
+      "examples": [
+        {
+          "text": "--space-6: calc(var(--space-xxl) * 1)",
+          "uses": 1
+        }
+      ]
+    }
+  ],
+  "scales": [],
+  "warnings": [
+    "Install found no Prettier, so the files it rewrote keep its own formatting. Run the project’s formatter on them."
+  ],
+  "coverage": []
+}

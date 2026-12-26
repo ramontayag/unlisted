@@ -1,0 +1,12 @@
+{
+  "format": "graphical-project-v1",
+  "active": "graphical",
+  "themes": [
+    {
+      "id": "graphical",
+      "name": "Unlisted",
+      "path": "themes/graphical.json"
+    }
+  ],
+  "id": "e4653933-6939-4611-9e93-51d5ed5ceb92"
+}

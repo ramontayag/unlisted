@@ -1,0 +1,57 @@
+/* Unlisted — Dieter Rams (Braun / Vitsœ) Design Tokens
+ * "Less, but better." Surfaces, hairlines, and functional signal LEDs.
+ */
+
+:root {
+  color-scheme: light dark;
+
+  /* Surfaces (Light — warm matte archival stone) */
+  --bg-ground: var(--neutral-2);
+  --bg-surface: var(--neutral-1);
+  --bg-well: var(--neutral-4);
+  --bg-hover: var(--neutral-3);
+
+  /* Ink */
+  --ink-primary: var(--neutral-10);
+  --ink-secondary: var(--neutral-9);
+  --ink-muted: var(--neutral-7);
+  --ink-inverse: var(--neutral-1);
+
+  /* Structural hairlines */
+  --line: var(--neutral-5);
+  --line-strong: var(--neutral-6);
+
+  /* Functional signals (color strictly encodes state or primary action) */
+  --signal-orange: var(--color-1);
+  --signal-orange-hover: var(--color-1);
+  --signal-emerald: var(--success);
+  --signal-amber: var(--warning);
+  --signal-slate: var(--neutral-8);
+  --signal-danger: var(--error);
+
+  /* Backdrop */
+  --backdrop: var(--neutral-10-translucent);
+
+  /* Typography (100% offline system stacks) */
+  --font-sans: var(--font-body);
+  --font-mono: var(--font-data);
+
+  /* 4px / 8px spatial grid */
+  --space-1: var(--space-xs);
+  --space-2: var(--space-m);
+  --space-3: var(--space-l);
+  --space-4: var(--space-xl);
+  --space-5: var(--space-xxl);
+  --space-6: calc(var(--space-xxl) * 1);
+  --space-8: calc(var(--space-xxl) * 4 / 3);
+
+  /* Crisp instrument geometry */
+  --radius-sm: var(--radius-xs);
+  --radius-md: var(--radius-s);
+  --radius-lg: var(--radius-l);
+  --radius-pill: var(--radius-full);
+
+  /* Layout */
+  --container-max: 600px;
+  --touch-target: 44px;
+}

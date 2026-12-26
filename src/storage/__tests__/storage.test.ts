@@ -1,0 +1,77 @@
+// @vitest-environment happy-dom
+import 'fake-indexeddb/auto';
+import { beforeEach, describe, expect, it } from 'vitest';
+import {
+  deleteListEntry,
+  getAllLists,
+  getListById,
+  getMostRecentList,
+  updateListTitle,
+  upsertList,
+} from '../listIndex';
+import {
+  getOrCreateDeviceId,
+  loadRelayUrls,
+  saveRelayUrls,
+  validateRelayUrl,
+} from '../settings';
+
+describe('IndexedDB listIndex', () => {
+  beforeEach(async () => {
+    const existing = await getAllLists();
+    for (const entry of existing) {
+      await deleteListEntry(entry.id);
+    }
+  });
+
+  it('stores, updates, sorts by lastOpenedAt, and deletes list entries', async () => {
+    expect(await getMostRecentList()).toBeUndefined();
+
+    await upsertList({ id: 'a', title: 'Groceries', secret: 'sec-a', lastOpenedAt: 100 });
+    await upsertList({ id: 'b', title: 'Toolbox', secret: 'sec-b', lastOpenedAt: 300 });
+    await upsertList({ id: 'c', title: 'Trip', secret: 'sec-c', lastOpenedAt: 200 });
+
+    const all = await getAllLists();
+    expect(all.map((x) => x.id)).toEqual(['b', 'c', 'a']);
+    expect((await getMostRecentList())?.id).toBe('b');
+
+    await updateListTitle('c', 'Summer Trip');
+    expect((await getListById('c'))?.title).toBe('Summer Trip');
+
+    await deleteListEntry('b');
+    expect((await getAllLists()).map((x) => x.id)).toEqual(['c', 'a']);
+  });
+});
+
+describe('settings helpers', () => {
+  beforeEach(() => {
+    localStorage.clear();
+  });
+
+  it('creates and persists a stable deviceId across calls', () => {
+    const id1 = getOrCreateDeviceId();
+    const id2 = getOrCreateDeviceId();
+    expect(id1.length).toBeGreaterThanOrEqual(16);
+    expect(id2).toBe(id1);
+  });
+
+  it('validates and normalizes wss:// relay URLs and rejects insecure URLs', () => {
+    expect(validateRelayUrl('wss://relay.example.com/')).toEqual({
+      ok: true,
+      url: 'wss://relay.example.com',
+    });
+    expect(validateRelayUrl('wss://vpn.home.ts.net:8443/nostr')).toEqual({
+      ok: true,
+      url: 'wss://vpn.home.ts.net:8443/nostr',
+    });
+    expect(validateRelayUrl('ws://insecure.example.com').ok).toBe(false);
+    expect(validateRelayUrl('https://relay.example.com').ok).toBe(false);
+    expect(validateRelayUrl('not-a-url').ok).toBe(false);
+    expect(validateRelayUrl('   ').ok).toBe(false);
+  });
+
+  it('saves and loads deduplicated valid relay URLs', () => {
+    saveRelayUrls(['wss://relay.damus.io/', 'ws://bad.local', 'wss://relay.damus.io', 'wss://nos.lol']);
+    expect(loadRelayUrls()).toEqual(['wss://relay.damus.io', 'wss://nos.lol']);
+  });
+});
