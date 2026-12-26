@@ -210,18 +210,38 @@ describe('Unlisted App UI', () => {
     expect(await screen.findByText('Coffee beans')).toBeTruthy();
 
     fireEvent.click(screen.getByLabelText('Comment on "Coffee beans"'));
-    const authorInput = await screen.findByPlaceholderText('Your name (optional)');
-    fireEvent.change(authorInput, { target: { value: 'Maya' } });
+    const authorInput = (await screen.findByLabelText('Your name')) as HTMLInputElement;
+    const initialHandle = authorInput.value;
+    expect(initialHandle).toMatch(/^[a-z]+-[a-z]+$/);
 
     const commentInput = screen.getByPlaceholderText('Add a comment…');
     fireEvent.change(commentInput, { target: { value: 'Whole bean light roast' } });
     fireEvent.click(screen.getByRole('button', { name: 'Send' }));
 
     expect(await screen.findByText('Whole bean light roast')).toBeTruthy();
-    expect(screen.getByText('Maya')).toBeTruthy();
+    expect(screen.getByText(initialHandle)).toBeTruthy();
+    expect(screen.getByText('you')).toBeTruthy();
     expect(screen.getByLabelText('Comments on "Coffee beans" (1)')).toBeTruthy();
 
+    // Re-roll handle and verify existing comment updates
+    fireEvent.click(screen.getByLabelText('New random name'));
+    const rolledHandle = authorInput.value;
+    expect(rolledHandle).toMatch(/^[a-z]+-[a-z]+$/);
+    expect(rolledHandle).not.toBe(initialHandle);
+    expect(await screen.findByText(rolledHandle)).toBeTruthy();
+
+    // Edit handle to custom name, commit on blur, and verify both comments show it
+    fireEvent.change(authorInput, { target: { value: 'Maya' } });
+    fireEvent.blur(authorInput);
+    expect(await screen.findByText('Maya')).toBeTruthy();
+
+    fireEvent.change(commentInput, { target: { value: 'Grind coarse' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Send' }));
+    expect(await screen.findByText('Grind coarse')).toBeTruthy();
+    expect(screen.getAllByText('Maya')).toHaveLength(2);
+
     fireEvent.click(screen.getByLabelText('Delete comment "Whole bean light roast"'));
+    fireEvent.click(screen.getByLabelText('Delete comment "Grind coarse"'));
     expect(await screen.findByText('No comments yet.')).toBeTruthy();
   });
 

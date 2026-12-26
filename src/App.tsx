@@ -112,9 +112,12 @@ export function App() {
           task={activeCommentTask}
           comments={activeTaskComments}
           displayName={app.displayName}
+          defaultDisplayName={app.defaultDisplayName}
           deviceId={app.deviceId}
           onClose={() => setActiveCommentTaskId(null)}
           onDisplayNameChange={app.setDisplayName}
+          onCommitDisplayName={app.commitDisplayName}
+          onRandomizeDisplayName={app.randomizeDisplayName}
           onAddComment={app.addComment}
           onDeleteComment={app.deleteComment}
         />

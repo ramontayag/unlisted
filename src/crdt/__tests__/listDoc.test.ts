@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import * as Y from 'yjs';
+import { deriveHandleFromId } from '../../storage/handles';
 import { ListDoc } from '../listDoc';
 
 describe('ListDoc CRDT model', () => {
@@ -232,5 +233,87 @@ describe('ListDoc CRDT model', () => {
     expect(list.clearCompleted()).toBe(1);
     expect(list.getComments()).toEqual([]);
     expect(list.doc.getMap('comments').has('c3')).toBe(false);
+  });
+
+  it('populates Y.Map("authors") and falls back to derived handle when author is omitted', () => {
+    const list = new ListDoc();
+    list.addTask('Coffee', 't1');
+
+    const expected = deriveHandleFromId('dev-rabbit');
+    const comment = list.addComment('t1', 'Whole bean', {
+      deviceId: 'dev-rabbit',
+      id: 'c1',
+    });
+
+    expect(comment?.author).toBe(expected);
+    expect(list.doc.getMap('authors').get('dev-rabbit')).toBe(expected);
+    expect(list.getCommentsForTask('t1')[0]?.author).toBe(expected);
+  });
+
+  it('updates Y.Map("authors") only after participation and syncs renames across peers', () => {
+    const deviceA = new ListDoc();
+    const deviceB = new ListDoc();
+    deviceA.addTask('Milk', 't1');
+
+    const origins: unknown[] = [];
+    deviceA.doc.on('update', (_u, origin) => origins.push(origin));
+
+    // No-op when dev-a has never commented on this list
+    expect(deviceA.setAuthorName('dev-a', 'Maya')).toBe(false);
+    expect(origins).toEqual([]);
+    expect(deviceA.doc.getMap('authors').has('dev-a')).toBe(false);
+
+    deviceA.addComment('t1', 'Oat please', {
+      author: 'risky-rabbit',
+      deviceId: 'dev-a',
+      id: 'c1',
+    });
+    expect(origins).toEqual([null]);
+
+    // Sync initial state to deviceB
+    Y.applyUpdate(deviceB.doc, Y.encodeStateAsUpdate(deviceA.doc), 'webrtc');
+    expect(deviceB.getCommentsForTask('t1')[0]?.author).toBe('risky-rabbit');
+
+    // No-op when name is unchanged
+    expect(deviceA.setAuthorName('dev-a', 'risky-rabbit')).toBe(false);
+    expect(origins).toEqual([null]);
+
+    // Rename propagates to existing comment locally and on peer B
+    expect(deviceA.setAuthorName('dev-a', 'Maya')).toBe(true);
+    expect(origins).toEqual([null, null]);
+    expect(deviceA.getCommentsForTask('t1')[0]?.author).toBe('Maya');
+
+    Y.applyUpdate(deviceB.doc, Y.encodeStateAsUpdate(deviceA.doc), 'webrtc');
+    expect(deviceB.getCommentsForTask('t1')[0]?.author).toBe('Maya');
+  });
+
+  it('resolves distinct handles for legacy comments with empty author and different deviceIds', () => {
+    const list = new ListDoc();
+    list.addTask('Bread', 't1');
+
+    list.doc.transact(() => {
+      const c1 = new Y.Map<unknown>();
+      c1.set('taskId', 't1');
+      c1.set('body', 'Sourdough');
+      c1.set('author', '');
+      c1.set('deviceId', 'legacy-dev-1');
+      c1.set('createdAt', 100);
+      list.comments.set('c1', c1);
+
+      const c2 = new Y.Map<unknown>();
+      c2.set('taskId', 't1');
+      c2.set('body', 'Baguette');
+      c2.set('author', '');
+      c2.set('deviceId', 'legacy-dev-2');
+      c2.set('createdAt', 200);
+      list.comments.set('c2', c2);
+    }, null);
+
+    const comments = list.getCommentsForTask('t1');
+    expect(comments[0]?.author).toBe(deriveHandleFromId('legacy-dev-1'));
+    expect(comments[1]?.author).toBe(deriveHandleFromId('legacy-dev-2'));
+    expect(comments[0]?.author).toMatch(/^[a-z]+-[a-z]+$/);
+    expect(comments[1]?.author).toMatch(/^[a-z]+-[a-z]+$/);
+    expect(comments[0]?.author).not.toBe(comments[1]?.author);
   });
 });

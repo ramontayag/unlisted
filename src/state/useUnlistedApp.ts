@@ -32,11 +32,13 @@ import {
   requestStoragePersistence,
   type StoragePersistenceStatus,
 } from '../storage/persist';
+import { deriveHandleFromId } from '../storage/handles';
 import {
   getOrCreateDeviceId,
-  loadDisplayName,
+  getOrCreateDisplayName,
   loadNotificationsEnabled,
   loadRelayUrls,
+  rollDisplayName,
   saveDisplayName,
   saveNotificationsEnabled,
   saveRelayUrls,
@@ -79,14 +81,16 @@ export function useUnlistedApp() {
   const [relayStatuses, setRelayStatuses] = useState<RelayStatus[]>([]);
   const [storageStatus, setStorageStatus] =
     useState<StoragePersistenceStatus>('not-persisted');
-  const [displayName, setDisplayNameState] = useState<string>(() => loadDisplayName());
+  const [deviceId, setDeviceId] = useState<string>(() => getOrCreateDeviceId());
+  const [displayName, setDisplayNameState] = useState<string>(() =>
+    getOrCreateDisplayName(deviceId),
+  );
   const [notificationsEnabled, setNotificationsEnabledState] = useState<boolean>(() =>
     loadNotificationsEnabled(),
   );
   const [notificationPermission, setNotificationPermission] = useState<
     NotificationPermission | 'unsupported'
   >(() => getNotificationPermission());
-  const [deviceId, setDeviceId] = useState<string>(() => getOrCreateDeviceId());
 
   const sessionRef = useRef<ActiveSession | null>(null);
   const relayUrlsRef = useRef<string[]>(relayUrls);
@@ -360,8 +364,15 @@ export function useUnlistedApp() {
   }, []);
 
   const addComment = useCallback((taskId: string, body: string) => {
+    const effectiveName =
+      displayNameRef.current.trim() || deriveHandleFromId(deviceIdRef.current);
+    if (displayNameRef.current.trim().length === 0) {
+      setDisplayNameState(effectiveName);
+      displayNameRef.current = effectiveName;
+      saveDisplayName(effectiveName);
+    }
     sessionRef.current?.listDoc.addComment(taskId, body, {
-      author: displayNameRef.current,
+      author: effectiveName,
       deviceId: deviceIdRef.current,
     });
   }, []);
@@ -372,7 +383,26 @@ export function useUnlistedApp() {
 
   const setDisplayName = useCallback((name: string) => {
     setDisplayNameState(name);
-    saveDisplayName(name);
+    displayNameRef.current = name;
+    if (name.trim().length > 0) {
+      saveDisplayName(name.trim());
+    }
+  }, []);
+
+  const commitDisplayName = useCallback((name?: string) => {
+    const candidate =
+      (name ?? displayNameRef.current).trim() || deriveHandleFromId(deviceIdRef.current);
+    setDisplayNameState(candidate);
+    displayNameRef.current = candidate;
+    saveDisplayName(candidate);
+    sessionRef.current?.listDoc.setAuthorName(deviceIdRef.current, candidate);
+  }, []);
+
+  const randomizeDisplayName = useCallback(() => {
+    const next = rollDisplayName(displayNameRef.current);
+    setDisplayNameState(next);
+    displayNameRef.current = next;
+    sessionRef.current?.listDoc.setAuthorName(deviceIdRef.current, next);
   }, []);
 
   const toggleNotifications = useCallback(async () => {
@@ -502,6 +532,7 @@ export function useUnlistedApp() {
     storageStatus,
     deviceId,
     displayName,
+    defaultDisplayName: deriveHandleFromId(deviceId),
     notificationsSupported: isNotificationSupported(),
     notificationPermission,
     notificationsEnabled,
@@ -514,6 +545,8 @@ export function useUnlistedApp() {
     addComment,
     deleteComment,
     setDisplayName,
+    commitDisplayName,
+    randomizeDisplayName,
     toggleNotifications,
     sendTestNotification,
     createNewList,

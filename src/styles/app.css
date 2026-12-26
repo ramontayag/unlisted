@@ -131,6 +131,11 @@ button:disabled {
     transform var(--motion-duration) var(--motion-easing);
 }
 
+.icon-btn--square {
+  width: var(--touch-target);
+  padding: var(--space-zero);
+}
+
 .icon-btn:active {
   background: var(--bg-well);
   transform: translateY(var(--motion-press-distance));
@@ -1209,6 +1214,14 @@ button:disabled {
   letter-spacing: var(--letter-spacing-m);
   font-weight: var(--weight-body-medium);
   color: var(--ink-primary);
+}
+
+.comment-self {
+  font-family: var(--font-data);
+  font-size: var(--size-s);
+  line-height: var(--line-s);
+  letter-spacing: var(--letter-spacing-s);
+  color: var(--ink-muted);
 }
 
 .comment-time {

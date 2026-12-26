@@ -7,9 +7,12 @@ export interface TaskCommentsDrawerProps {
   task: TaskItem | null;
   comments: CommentItem[];
   displayName: string;
+  defaultDisplayName: string;
   deviceId: string;
   onClose: () => void;
   onDisplayNameChange: (name: string) => void;
+  onCommitDisplayName: (name?: string) => void;
+  onRandomizeDisplayName: () => void;
   onAddComment: (taskId: string, body: string) => void;
   onDeleteComment: (commentId: string) => void;
 }
@@ -30,13 +33,21 @@ export function TaskCommentsDrawer({
   task,
   comments,
   displayName,
+  defaultDisplayName,
   deviceId,
   onClose,
   onDisplayNameChange,
+  onCommitDisplayName,
+  onRandomizeDisplayName,
   onAddComment,
   onDeleteComment,
 }: TaskCommentsDrawerProps) {
   const [body, setBody] = useState('');
+
+  const handleClose = () => {
+    onCommitDisplayName();
+    onClose();
+  };
 
   const handleSubmit = (e: FormEvent) => {
     e.preventDefault();
@@ -48,24 +59,76 @@ export function TaskCommentsDrawer({
   };
 
   return (
-    <Drawer open={open && task !== null} title="Comments" onClose={onClose}>
+    <Drawer open={open && task !== null} title="Comments" onClose={handleClose}>
       {task && (
         <>
           <div className="panel-section">
             <p className="comment-task-context">{task.title}</p>
-            <label htmlFor="comment-author-input" className="sr-only">
-              Your name (optional)
+            <label htmlFor="comment-author-input" className="section-label">
+              Your name
             </label>
-            <input
-              id="comment-author-input"
-              type="text"
-              className="field-input"
-              placeholder="Your name (optional)"
-              value={displayName}
-              onChange={(e) => onDisplayNameChange(e.target.value)}
-              autoCapitalize="words"
-              enterKeyHint="done"
-            />
+            <div className="inline-form">
+              <input
+                id="comment-author-input"
+                type="text"
+                className="field-input"
+                placeholder={defaultDisplayName}
+                value={displayName}
+                maxLength={40}
+                onChange={(e) => onDisplayNameChange(e.target.value)}
+                onBlur={(e) => {
+                  if (
+                    !(
+                      e.relatedTarget instanceof HTMLElement &&
+                      e.relatedTarget.dataset.randomizeName === 'true'
+                    )
+                  ) {
+                    onCommitDisplayName(e.target.value);
+                  }
+                }}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') {
+                    e.preventDefault();
+                    onCommitDisplayName(e.currentTarget.value);
+                    e.currentTarget.blur();
+                  }
+                }}
+                autoCapitalize="none"
+                autoCorrect="off"
+                spellCheck={false}
+                enterKeyHint="done"
+              />
+              <button
+                type="button"
+                className="icon-btn icon-btn--square"
+                data-randomize-name="true"
+                onClick={onRandomizeDisplayName}
+                aria-label="New random name"
+                title="New random name"
+              >
+                <svg
+                  width="16"
+                  height="16"
+                  viewBox="0 0 16 16"
+                  fill="none"
+                  aria-hidden="true"
+                >
+                  <path
+                    d="M13 8a5 5 0 1 1-1.46-3.54"
+                    stroke="currentColor"
+                    strokeWidth="1.5"
+                    strokeLinecap="round"
+                  />
+                  <path
+                    d="M13 2.5v3h-3"
+                    stroke="currentColor"
+                    strokeWidth="1.5"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  />
+                </svg>
+              </button>
+            </div>
           </div>
 
           <div className="panel-section">
@@ -73,12 +136,17 @@ export function TaskCommentsDrawer({
               <ul className="comment-list">
                 {comments.map((comment) => {
                   const isOwn = comment.deviceId === deviceId;
-                  const authorLabel = comment.author || (isOwn ? 'You' : 'Peer');
+                  const trimmedLive = displayName.trim();
+                  const authorLabel =
+                    (isOwn && trimmedLive) ||
+                    comment.author ||
+                    (isOwn ? defaultDisplayName : 'Peer');
                   return (
                     <li key={comment.id} className="comment-item">
                       <div className="comment-content">
                         <div className="comment-meta">
                           <span className="comment-author">{authorLabel}</span>
+                          {isOwn && <span className="comment-self">you</span>}
                           <span className="comment-time">
                             {formatCommentTime(comment.createdAt)}
                           </span>

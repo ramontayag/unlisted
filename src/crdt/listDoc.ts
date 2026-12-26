@@ -1,4 +1,5 @@
 import * as Y from 'yjs';
+import { deriveHandleFromId } from '../storage/handles';
 
 export interface TaskItem {
   id: string;
@@ -42,12 +43,14 @@ export class ListDoc {
   readonly meta: Y.Map<unknown>;
   readonly tasks: Y.Map<Y.Map<unknown>>;
   readonly comments: Y.Map<Y.Map<unknown>>;
+  readonly authors: Y.Map<unknown>;
 
   constructor(doc?: Y.Doc) {
     this.doc = doc ?? new Y.Doc();
     this.meta = this.doc.getMap<unknown>('meta');
     this.tasks = this.doc.getMap<Y.Map<unknown>>('tasks');
     this.comments = this.doc.getMap<Y.Map<unknown>>('comments');
+    this.authors = this.doc.getMap<unknown>('authors');
   }
 
   getTitle(): string {
@@ -165,6 +168,29 @@ export class ListDoc {
     return toRemove.length;
   }
 
+  private hasDeviceParticipated(deviceId: string): boolean {
+    if (!deviceId) return false;
+    if (this.authors.has(deviceId)) return true;
+    let found = false;
+    this.comments.forEach((commentMap) => {
+      if (!found && readString(commentMap.get('deviceId'), '') === deviceId) {
+        found = true;
+      }
+    });
+    return found;
+  }
+
+  setAuthorName(deviceId: string, name: string): boolean {
+    const trimmed = name.trim();
+    if (!deviceId || !trimmed) return false;
+    if (!this.hasDeviceParticipated(deviceId)) return false;
+    if (readString(this.authors.get(deviceId), '') === trimmed) return false;
+    this.doc.transact(() => {
+      this.authors.set(deviceId, trimmed);
+    }, null);
+    return true;
+  }
+
   addComment(
     taskId: string,
     body: string,
@@ -173,13 +199,16 @@ export class ListDoc {
     const trimmed = body.trim();
     if (!trimmed || !this.tasks.has(taskId)) return null;
 
+    const deviceId = options?.deviceId ?? '';
+    const author =
+      (options?.author ?? '').trim() || (deviceId ? deriveHandleFromId(deviceId) : '');
     const commentId = options?.id ?? crypto.randomUUID();
     const comment: CommentItem = {
       id: commentId,
       taskId,
       body: trimmed,
-      author: (options?.author ?? '').trim(),
-      deviceId: options?.deviceId ?? '',
+      author,
+      deviceId,
       createdAt: Date.now(),
     };
 
@@ -191,6 +220,9 @@ export class ListDoc {
       commentMap.set('deviceId', comment.deviceId);
       commentMap.set('createdAt', comment.createdAt);
       this.comments.set(commentId, commentMap);
+      if (deviceId && author) {
+        this.authors.set(deviceId, author);
+      }
     }, null);
 
     return comment;
@@ -209,12 +241,16 @@ export class ListDoc {
     this.comments.forEach((commentMap, id) => {
       const taskId = readString(commentMap.get('taskId'), '');
       if (!taskId || !this.tasks.has(taskId)) return;
+      const deviceId = readString(commentMap.get('deviceId'), '');
+      const liveAuthor = deviceId ? readString(this.authors.get(deviceId), '').trim() : '';
+      const storedAuthor = readString(commentMap.get('author'), '').trim();
+      const author = liveAuthor || storedAuthor || (deviceId ? deriveHandleFromId(deviceId) : '');
       items.push({
         id,
         taskId,
         body: readString(commentMap.get('body'), ''),
-        author: readString(commentMap.get('author'), ''),
-        deviceId: readString(commentMap.get('deviceId'), ''),
+        author,
+        deviceId,
         createdAt: readNumber(commentMap.get('createdAt'), 0),
       });
     });

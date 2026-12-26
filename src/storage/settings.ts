@@ -1,3 +1,5 @@
+import { deriveHandleFromId, generateRandomHandle } from './handles';
+
 const DEVICE_ID_KEY = 'unlisted:deviceId';
 const RELAY_URLS_KEY = 'unlisted:relayUrls';
 const DISPLAY_NAME_KEY = 'unlisted:displayName';
@@ -108,6 +110,22 @@ export function saveDisplayName(name: string): void {
   } catch {
     // Ignore storage errors
   }
+}
+
+export function getOrCreateDisplayName(deviceId?: string): string {
+  const existing = loadDisplayName();
+  if (existing) {
+    return existing;
+  }
+  const generated = deriveHandleFromId(deviceId ?? getOrCreateDeviceId());
+  saveDisplayName(generated);
+  return generated;
+}
+
+export function rollDisplayName(currentName?: string): string {
+  const next = generateRandomHandle(currentName?.trim() || undefined);
+  saveDisplayName(next);
+  return next;
 }
 
 export function loadNotificationsEnabled(): boolean {

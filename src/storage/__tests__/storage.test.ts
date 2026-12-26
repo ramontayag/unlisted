@@ -9,9 +9,14 @@ import {
   updateListTitle,
   upsertList,
 } from '../listIndex';
+import { deriveHandleFromId, generateRandomHandle } from '../handles';
 import {
   getOrCreateDeviceId,
+  getOrCreateDisplayName,
+  loadDisplayName,
   loadRelayUrls,
+  rollDisplayName,
+  saveDisplayName,
   saveRelayUrls,
   validateRelayUrl,
 } from '../settings';
@@ -73,5 +78,40 @@ describe('settings helpers', () => {
   it('saves and loads deduplicated valid relay URLs', () => {
     saveRelayUrls(['wss://relay.damus.io/', 'ws://bad.local', 'wss://relay.damus.io', 'wss://nos.lol']);
     expect(loadRelayUrls()).toEqual(['wss://relay.damus.io', 'wss://nos.lol']);
+  });
+
+  it('derives deterministic adjective-animal handles and rolls distinct random handles', () => {
+    const h1 = deriveHandleFromId('device-alpha');
+    const h2 = deriveHandleFromId('device-alpha');
+    expect(h1).toMatch(/^[a-z]+-[a-z]+$/);
+    expect(h2).toBe(h1);
+
+    const distinct = new Set(
+      Array.from({ length: 12 }, (_, i) => deriveHandleFromId(`device-sample-${i}`)),
+    );
+    expect(distinct.size).toBeGreaterThan(8);
+
+    const rolled = generateRandomHandle(h1);
+    expect(rolled).toMatch(/^[a-z]+-[a-z]+$/);
+    expect(rolled).not.toBe(h1);
+  });
+
+  it('creates, persists, preserves, and rolls local display names', () => {
+    const initial = getOrCreateDisplayName('device-abc');
+    expect(initial).toMatch(/^[a-z]+-[a-z]+$/);
+    expect(loadDisplayName()).toBe(initial);
+    expect(getOrCreateDisplayName('device-other')).toBe(initial);
+
+    saveDisplayName('Maya');
+    expect(getOrCreateDisplayName('device-abc')).toBe('Maya');
+
+    const next = rollDisplayName('Maya');
+    expect(next).toMatch(/^[a-z]+-[a-z]+$/);
+    expect(next).not.toBe('Maya');
+    expect(loadDisplayName()).toBe(next);
+
+    const nextAgain = rollDisplayName(next);
+    expect(nextAgain).toMatch(/^[a-z]+-[a-z]+$/);
+    expect(nextAgain).not.toBe(next);
   });
 });
