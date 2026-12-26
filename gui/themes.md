@@ -55,7 +55,7 @@ All fonts are 100% offline system stacks (no external webfont downloads):
 - **Navigation (`blended`):** `.app-header` (background `--bg-ground`, border `--line`) in `src/components/Header.tsx`
 - **Bottom composer dock:** `.composer-dock` (sticky thumb-zone bar using `--bg-ground`, `--line`, `--space-*`, and `--touch-target`)
 - **Action/state foregrounds:** `.composer-submit` and `.btn-primary` use `--on-color-1`; `.task-check--done` uses `--on-success` (safe across light and dark modes)
-- **Cards (`outlined`):** `.task-list`, `.switcher-list`, `.relay-list`, `.status-summary` (background `--bg-surface`)
+- **Cards (`outlined`):** `.task-list`, `.switcher-list`, `.relay-list`, `.status-summary`, `.comment-list` (background `--bg-surface`)
 - **Groups:** `.task-section`, `.panel-section`
 - **Privacy boundary:** `.share-url-box` (`ShareDrawer.tsx`) and `#open-secret-input` (`ListsDrawer.tsx`) carry `data-graphical-private` so `#secret` links are excluded from editor inspection/handoff text.
 - **No Tailwind:** Styling uses plain CSS custom properties directly in `src/styles/tokens.css` and `src/styles/app.css`.

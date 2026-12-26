@@ -1,5 +1,7 @@
 const DEVICE_ID_KEY = 'unlisted:deviceId';
 const RELAY_URLS_KEY = 'unlisted:relayUrls';
+const DISPLAY_NAME_KEY = 'unlisted:displayName';
+const NOTIFICATIONS_ENABLED_KEY = 'unlisted:notificationsEnabled';
 
 export const SUGGESTED_PUBLIC_RELAYS: readonly string[] = [
   'wss://relay.damus.io',
@@ -84,5 +86,42 @@ export function saveRelayUrls(urls: string[]): void {
     localStorage.setItem(RELAY_URLS_KEY, JSON.stringify(urls));
   } catch {
     // Ignore storage quota / privacy mode errors
+  }
+}
+
+export function loadDisplayName(): string {
+  try {
+    return localStorage.getItem(DISPLAY_NAME_KEY)?.trim() ?? '';
+  } catch {
+    return '';
+  }
+}
+
+export function saveDisplayName(name: string): void {
+  try {
+    const trimmed = name.trim();
+    if (trimmed) {
+      localStorage.setItem(DISPLAY_NAME_KEY, trimmed);
+    } else {
+      localStorage.removeItem(DISPLAY_NAME_KEY);
+    }
+  } catch {
+    // Ignore storage errors
+  }
+}
+
+export function loadNotificationsEnabled(): boolean {
+  try {
+    return localStorage.getItem(NOTIFICATIONS_ENABLED_KEY) === 'true';
+  } catch {
+    return false;
+  }
+}
+
+export function saveNotificationsEnabled(enabled: boolean): void {
+  try {
+    localStorage.setItem(NOTIFICATIONS_ENABLED_KEY, enabled ? 'true' : 'false');
+  } catch {
+    // Ignore storage errors
   }
 }

@@ -196,4 +196,66 @@ describe('Unlisted App UI', () => {
     });
     expect(await screen.findByText(/Sticker written/)).toBeTruthy();
   });
+
+  it('adds, displays count badge, and deletes comments on a task', async () => {
+    render(<App />);
+    await waitFor(async () => {
+      expect(window.location.hash).toMatch(/^#[A-Za-z0-9_-]{43}$/);
+      expect(await getAllLists()).toHaveLength(1);
+    });
+
+    const input = screen.getByPlaceholderText('Add an item…');
+    fireEvent.change(input, { target: { value: 'Coffee beans' } });
+    fireEvent.submit(input.closest('form')!);
+    expect(await screen.findByText('Coffee beans')).toBeTruthy();
+
+    fireEvent.click(screen.getByLabelText('Comment on "Coffee beans"'));
+    const authorInput = await screen.findByPlaceholderText('Your name (optional)');
+    fireEvent.change(authorInput, { target: { value: 'Maya' } });
+
+    const commentInput = screen.getByPlaceholderText('Add a comment…');
+    fireEvent.change(commentInput, { target: { value: 'Whole bean light roast' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Send' }));
+
+    expect(await screen.findByText('Whole bean light roast')).toBeTruthy();
+    expect(screen.getByText('Maya')).toBeTruthy();
+    expect(screen.getByLabelText('Comments on "Coffee beans" (1)')).toBeTruthy();
+
+    fireEvent.click(screen.getByLabelText('Delete comment "Whole bean light roast"'));
+    expect(await screen.findByText('No comments yet.')).toBeTruthy();
+  });
+
+  it('enables notifications from the Sync sheet when browser permission is granted', async () => {
+    const originalNotification = globalThis.Notification;
+    const requestPermission = vi.fn(async () => 'granted' as NotificationPermission);
+    Object.defineProperty(globalThis, 'Notification', {
+      configurable: true,
+      writable: true,
+      value: { permission: 'default', requestPermission },
+    });
+
+    try {
+      render(<App />);
+      await waitFor(() => {
+        expect(window.location.hash).toMatch(/^#[A-Za-z0-9_-]{43}$/);
+      });
+
+      fireEvent.click(screen.getByRole('button', { name: /Sync status:/i }));
+      const toggle = await screen.findByRole('switch', { name: 'Notifications' });
+      expect(toggle.getAttribute('aria-checked')).toBe('false');
+
+      fireEvent.click(toggle);
+      await waitFor(() => {
+        expect(requestPermission).toHaveBeenCalledTimes(1);
+        expect(toggle.getAttribute('aria-checked')).toBe('true');
+      });
+      expect(await screen.findByText('Send test notification')).toBeTruthy();
+    } finally {
+      Object.defineProperty(globalThis, 'Notification', {
+        configurable: true,
+        writable: true,
+        value: originalNotification,
+      });
+    }
+  });
 });

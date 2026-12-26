@@ -4,13 +4,15 @@ import { Header } from './components/Header';
 import { ListsDrawer } from './components/ListsDrawer';
 import { ShareDrawer } from './components/ShareDrawer';
 import { SyncDrawer } from './components/SyncDrawer';
+import { TaskCommentsDrawer } from './components/TaskCommentsDrawer';
 import { TaskComposer } from './components/TaskComposer';
 import { TaskList } from './components/TaskList';
 import { useUnlistedApp } from './state/useUnlistedApp';
 
 type OpenDrawer = 'none' | 'lists' | 'share' | 'sync';
 
-function routeForDrawer(drawer: OpenDrawer): string {
+function routeForState(drawer: OpenDrawer, hasCommentsOpen: boolean): string {
+  if (hasCommentsOpen) return '/comments';
   if (drawer === 'lists') return '/lists';
   if (drawer === 'share') return '/share';
   if (drawer === 'sync') return '/sync';
@@ -20,11 +22,19 @@ function routeForDrawer(drawer: OpenDrawer): string {
 export function App() {
   const app = useUnlistedApp();
   const [openDrawer, setOpenDrawer] = useState<OpenDrawer>('none');
+  const [activeCommentTaskId, setActiveCommentTaskId] = useState<string | null>(null);
 
   const completedCount = app.tasks.filter((t) => t.completed).length;
+  const activeCommentTask =
+    activeCommentTaskId !== null
+      ? (app.tasks.find((t) => t.id === activeCommentTaskId) ?? null)
+      : null;
+  const activeTaskComments = activeCommentTask
+    ? app.comments.filter((c) => c.taskId === activeCommentTask.id)
+    : [];
 
   return (
-    <EditorRoot route={routeForDrawer(openDrawer)}>
+    <EditorRoot route={routeForState(openDrawer, activeCommentTask !== null)}>
       <div className="app-shell">
         <Header
           title={app.title}
@@ -43,9 +53,14 @@ export function App() {
         <main className="app-main">
           <TaskList
             tasks={app.tasks}
+            comments={app.comments}
             onToggle={app.toggleTask}
             onRename={app.renameTask}
             onDelete={app.deleteTask}
+            onOpenComments={(id) => {
+              setOpenDrawer('none');
+              setActiveCommentTaskId(id);
+            }}
             onClearCompleted={app.clearCompleted}
           />
         </main>
@@ -81,10 +96,27 @@ export function App() {
           relayUrls={app.relayUrls}
           relayStatuses={app.relayStatuses}
           storageStatus={app.storageStatus}
+          notificationsSupported={app.notificationsSupported}
+          notificationPermission={app.notificationPermission}
+          notificationsEnabled={app.notificationsEnabled}
           onClose={() => setOpenDrawer('none')}
+          onToggleNotifications={app.toggleNotifications}
+          onSendTestNotification={app.sendTestNotification}
           onAddRelay={app.addRelayUrl}
           onUpdateRelay={app.updateRelayUrl}
           onRemoveRelay={app.removeRelayUrl}
+        />
+
+        <TaskCommentsDrawer
+          open={activeCommentTask !== null}
+          task={activeCommentTask}
+          comments={activeTaskComments}
+          displayName={app.displayName}
+          deviceId={app.deviceId}
+          onClose={() => setActiveCommentTaskId(null)}
+          onDisplayNameChange={app.setDisplayName}
+          onAddComment={app.addComment}
+          onDeleteComment={app.deleteComment}
         />
       </div>
     </EditorRoot>

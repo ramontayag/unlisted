@@ -147,4 +147,90 @@ describe('ListDoc CRDT model', () => {
     list.addTask('Four', '4');
     expect(notifications).toBe(before);
   });
+
+  it('stores comments in root Y.Map("comments") and emits origin === null on local writes', () => {
+    const list = new ListDoc();
+    list.addTask('Oat milk', 't1');
+
+    const origins: unknown[] = [];
+    list.doc.on('update', (_u, origin) => origins.push(origin));
+
+    const comment = list.addComment('t1', 'Get the barista edition', {
+      author: 'Maya',
+      deviceId: 'dev-maya',
+      id: 'c1',
+    });
+
+    expect(comment).not.toBeNull();
+    const rawComments = list.doc.getMap<Y.Map<unknown>>('comments');
+    const raw = rawComments.get('c1');
+    expect(raw).toBeInstanceOf(Y.Map);
+    expect(raw?.get('taskId')).toBe('t1');
+    expect(raw?.get('body')).toBe('Get the barista edition');
+    expect(raw?.get('author')).toBe('Maya');
+    expect(raw?.get('deviceId')).toBe('dev-maya');
+    expect(raw?.get('createdAt')).toBe(comment?.createdAt);
+    expect(origins).toEqual([null]);
+
+    // Empty body or missing task returns null
+    expect(list.addComment('t1', '   ')).toBeNull();
+    expect(list.addComment('missing', 'hello')).toBeNull();
+
+    expect(list.getCommentsForTask('t1')).toEqual([comment]);
+  });
+
+  it('merges concurrent offline first comments on the same task without overwriting', () => {
+    const seed = new ListDoc();
+    seed.addTask('Oat milk', 't1');
+    const baseUpdate = Y.encodeStateAsUpdate(seed.doc);
+
+    const deviceA = new ListDoc();
+    const deviceB = new ListDoc();
+    Y.applyUpdate(deviceA.doc, baseUpdate, 'nostr');
+    Y.applyUpdate(deviceB.doc, baseUpdate, 'nostr');
+
+    // Both devices concurrently add the very first comment on t1 offline
+    deviceA.addComment('t1', 'Check Costco first', {
+      author: 'Sam',
+      deviceId: 'sam',
+      id: 'c-a',
+    });
+    deviceB.addComment('t1', 'Two cartons please', {
+      author: 'Maya',
+      deviceId: 'maya',
+      id: 'c-b',
+    });
+
+    const uA = Y.encodeStateAsUpdate(deviceA.doc);
+    const uB = Y.encodeStateAsUpdate(deviceB.doc);
+    Y.applyUpdate(deviceA.doc, uB, 'webrtc');
+    Y.applyUpdate(deviceB.doc, uA, 'webrtc');
+
+    const commentsA = deviceA.getCommentsForTask('t1');
+    const commentsB = deviceB.getCommentsForTask('t1');
+    expect(commentsA).toEqual(commentsB);
+    expect(commentsA.map((c) => c.id).sort()).toEqual(['c-a', 'c-b']);
+  });
+
+  it('deletes individual comments and cleans up comments when tasks are deleted or cleared', () => {
+    const list = new ListDoc();
+    list.addTask('Milk', 't1');
+    list.addTask('Bread', 't2');
+    list.addComment('t1', 'First', { id: 'c1' });
+    list.addComment('t1', 'Second', { id: 'c2' });
+    list.addComment('t2', 'Sourdough', { id: 'c3' });
+
+    expect(list.deleteComment('c1')).toBe(true);
+    expect(list.deleteComment('missing')).toBe(false);
+    expect(list.getCommentsForTask('t1').map((c) => c.id)).toEqual(['c2']);
+
+    list.deleteTask('t1');
+    expect(list.getCommentsForTask('t1')).toEqual([]);
+    expect(list.doc.getMap('comments').has('c2')).toBe(false);
+
+    list.toggleTask('t2');
+    expect(list.clearCompleted()).toBe(1);
+    expect(list.getComments()).toEqual([]);
+    expect(list.doc.getMap('comments').has('c3')).toBe(false);
+  });
 });

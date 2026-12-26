@@ -16,7 +16,7 @@
       "border": "--line"
     },
     "cards": {
-      "selector": ".task-list, .switcher-list, .relay-list, .status-summary",
+      "selector": ".task-list, .switcher-list, .relay-list, .status-summary, .comment-list",
       "background": "--bg-surface"
     },
     "groups": {

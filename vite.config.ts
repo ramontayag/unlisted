@@ -6,9 +6,13 @@ export default defineConfig({
   plugins: [
     react(),
     VitePWA({
+      strategies: 'injectManifest',
+      srcDir: 'src',
+      filename: 'sw.ts',
       registerType: 'autoUpdate',
       includeAssets: [
         'favicon.svg',
+        'apple-touch-icon.png',
         'icon-192.png',
         'icon-512.png',
         'maskable-icon-512.png',
@@ -17,7 +21,7 @@ export default defineConfig({
         name: 'Unlisted',
         short_name: 'Unlisted',
         description: 'Accountless, offline-first encrypted checklists.',
-        theme_color: '#F5F4F0',
+        theme_color: '#1C1C1B',
         background_color: '#F5F4F0',
         display: 'standalone',
         start_url: '/',
@@ -27,11 +31,13 @@ export default defineConfig({
             src: 'icon-192.png',
             sizes: '192x192',
             type: 'image/png',
+            purpose: 'any',
           },
           {
             src: 'icon-512.png',
             sizes: '512x512',
             type: 'image/png',
+            purpose: 'any',
           },
           {
             src: 'maskable-icon-512.png',
@@ -41,9 +47,8 @@ export default defineConfig({
           },
         ],
       },
-      workbox: {
+      injectManifest: {
         globPatterns: ['**/*.{js,css,html,ico,png,svg,webmanifest}'],
-        navigateFallback: 'index.html',
       },
     }),
   ],

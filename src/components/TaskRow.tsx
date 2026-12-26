@@ -3,12 +3,21 @@ import type { TaskItem } from '../crdt/listDoc';
 
 export interface TaskRowProps {
   task: TaskItem;
+  commentCount: number;
   onToggle: (id: string) => void;
   onRename: (id: string, title: string) => void;
   onDelete: (id: string) => void;
+  onOpenComments: (id: string) => void;
 }
 
-export function TaskRow({ task, onToggle, onRename, onDelete }: TaskRowProps) {
+export function TaskRow({
+  task,
+  commentCount,
+  onToggle,
+  onRename,
+  onDelete,
+  onOpenComments,
+}: TaskRowProps) {
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(task.title);
   const inputRef = useRef<HTMLInputElement | null>(null);
@@ -88,6 +97,27 @@ export function TaskRow({ task, onToggle, onRename, onDelete }: TaskRowProps) {
           {task.title}
         </button>
       )}
+
+      <button
+        type="button"
+        className={`task-comment-btn${commentCount > 0 ? ' task-comment-btn--has-comments' : ''}`}
+        onClick={() => onOpenComments(task.id)}
+        aria-label={
+          commentCount > 0
+            ? `Comments on "${task.title}" (${commentCount})`
+            : `Comment on "${task.title}"`
+        }
+      >
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+          <path
+            d="M3 3.75A1.75 1.75 0 0 1 4.75 2h6.5A1.75 1.75 0 0 1 13 3.75v5A1.75 1.75 0 0 1 11.25 10.5H7.2l-2.6 2.25a.4.4 0 0 1-.66-.3V10.5h.06A1.75 1.75 0 0 1 3 8.75v-5Z"
+            stroke="currentColor"
+            strokeWidth="1.4"
+            strokeLinejoin="round"
+          />
+        </svg>
+        {commentCount > 0 && <span className="task-comment-count">{commentCount}</span>}
+      </button>
 
       <button
         type="button"

@@ -6,7 +6,20 @@ import {
   generateSecret,
   parseSecretFromHash,
 } from '../crypto/secret';
-import { DEFAULT_LIST_TITLE, ListDoc, type TaskItem } from '../crdt/listDoc';
+import {
+  DEFAULT_LIST_TITLE,
+  ListDoc,
+  type CommentItem,
+  type ListSnapshot,
+  type TaskItem,
+} from '../crdt/listDoc';
+import {
+  describeRemoteChanges,
+  getNotificationPermission,
+  isNotificationSupported,
+  requestNotificationPermission,
+  showAppNotification,
+} from '../notifications/notify';
 import {
   deleteListEntry,
   getAllLists,
@@ -21,7 +34,11 @@ import {
 } from '../storage/persist';
 import {
   getOrCreateDeviceId,
+  loadDisplayName,
+  loadNotificationsEnabled,
   loadRelayUrls,
+  saveDisplayName,
+  saveNotificationsEnabled,
   saveRelayUrls,
   validateRelayUrl,
 } from '../storage/settings';
@@ -52,6 +69,7 @@ export function useUnlistedApp() {
   const [activeSecret, setActiveSecret] = useState<string>('');
   const [title, setTitleState] = useState<string>(DEFAULT_LIST_TITLE);
   const [tasks, setTasks] = useState<TaskItem[]>([]);
+  const [comments, setComments] = useState<CommentItem[]>([]);
   const [lists, setLists] = useState<ListIndexEntry[]>([]);
   const [isOnline, setIsOnline] = useState<boolean>(
     typeof navigator !== 'undefined' ? navigator.onLine : true,
@@ -61,13 +79,27 @@ export function useUnlistedApp() {
   const [relayStatuses, setRelayStatuses] = useState<RelayStatus[]>([]);
   const [storageStatus, setStorageStatus] =
     useState<StoragePersistenceStatus>('not-persisted');
+  const [displayName, setDisplayNameState] = useState<string>(() => loadDisplayName());
+  const [notificationsEnabled, setNotificationsEnabledState] = useState<boolean>(() =>
+    loadNotificationsEnabled(),
+  );
+  const [notificationPermission, setNotificationPermission] = useState<
+    NotificationPermission | 'unsupported'
+  >(() => getNotificationPermission());
+  const [deviceId, setDeviceId] = useState<string>(() => getOrCreateDeviceId());
 
   const sessionRef = useRef<ActiveSession | null>(null);
   const relayUrlsRef = useRef<string[]>(relayUrls);
-  const deviceIdRef = useRef<string>('');
+  const deviceIdRef = useRef<string>(deviceId);
+  const displayNameRef = useRef<string>(displayName);
+  const notificationsEnabledRef = useRef<boolean>(notificationsEnabled);
+  const prevSnapshotRef = useRef<ListSnapshot | null>(null);
+  const sessionOpenedAtRef = useRef<number>(0);
   const openVersionRef = useRef<number>(0);
 
   relayUrlsRef.current = relayUrls;
+  displayNameRef.current = displayName;
+  notificationsEnabledRef.current = notificationsEnabled;
 
   const refreshLists = useCallback(async () => {
     const entries = await getAllLists();
@@ -105,7 +137,11 @@ export function useUnlistedApp() {
 
       if (!deviceIdRef.current) {
         deviceIdRef.current = getOrCreateDeviceId();
+        setDeviceId(deviceIdRef.current);
       }
+
+      sessionOpenedAtRef.current = Date.now();
+      prevSnapshotRef.current = listDoc.getSnapshot();
 
       const webrtc = createWebRtcTransport(keys);
       const nostr = new NostrRelayTransport({
@@ -118,11 +154,28 @@ export function useUnlistedApp() {
         nostrDebounceMs: 1500,
       });
 
-      const syncSnapshotToReact = () => {
+      const syncSnapshotToReact = (origin?: unknown) => {
         if (version !== openVersionRef.current) return;
         const snap = listDoc.getSnapshot();
+        const prev = prevSnapshotRef.current;
+
+        if (
+          prev &&
+          notificationsEnabledRef.current &&
+          (origin === 'webrtc' || origin === 'nostr') &&
+          Date.now() - sessionOpenedAtRef.current > 2000 &&
+          (typeof document === 'undefined' || document.visibilityState === 'hidden')
+        ) {
+          const summary = describeRemoteChanges(prev, snap, deviceIdRef.current, keys.listId);
+          if (summary) {
+            void showAppNotification({ ...summary, url: buildShareUrl(secret) });
+          }
+        }
+
+        prevSnapshotRef.current = snap;
         setTitleState(snap.title);
         setTasks(snap.tasks);
+        setComments(snap.comments);
         void updateListTitle(keys.listId, snap.title).then(() => {
           if (version === openVersionRef.current) {
             void refreshLists();
@@ -130,7 +183,11 @@ export function useUnlistedApp() {
         });
       };
 
-      const unsubDoc = listDoc.subscribe(syncSnapshotToReact);
+      const handleDocUpdate = (_update: Uint8Array, origin: unknown) => {
+        syncSnapshotToReact(origin);
+      };
+      listDoc.doc.on('update', handleDocUpdate);
+      const unsubDoc = () => listDoc.doc.off('update', handleDocUpdate);
       const unsubPeerCount = webrtc.onPeerCountChange((count) => {
         if (version === openVersionRef.current) {
           setPeerCount(count);
@@ -148,6 +205,7 @@ export function useUnlistedApp() {
       setRelayStatuses(nostr.getStatuses());
       setTitleState(listDoc.getTitle());
       setTasks(listDoc.getTasks());
+      setComments(listDoc.getComments());
 
       const existingLists = await getAllLists();
       if (version !== openVersionRef.current) {
@@ -301,6 +359,48 @@ export function useUnlistedApp() {
     sessionRef.current?.listDoc.clearCompleted();
   }, []);
 
+  const addComment = useCallback((taskId: string, body: string) => {
+    sessionRef.current?.listDoc.addComment(taskId, body, {
+      author: displayNameRef.current,
+      deviceId: deviceIdRef.current,
+    });
+  }, []);
+
+  const deleteComment = useCallback((commentId: string) => {
+    sessionRef.current?.listDoc.deleteComment(commentId);
+  }, []);
+
+  const setDisplayName = useCallback((name: string) => {
+    setDisplayNameState(name);
+    saveDisplayName(name);
+  }, []);
+
+  const toggleNotifications = useCallback(async () => {
+    if (notificationsEnabledRef.current) {
+      setNotificationsEnabledState(false);
+      saveNotificationsEnabled(false);
+      return;
+    }
+    const perm = await requestNotificationPermission();
+    setNotificationPermission(perm);
+    if (perm === 'granted') {
+      setNotificationsEnabledState(true);
+      saveNotificationsEnabled(true);
+    } else {
+      setNotificationsEnabledState(false);
+      saveNotificationsEnabled(false);
+    }
+  }, []);
+
+  const sendTestNotification = useCallback(async (): Promise<boolean> => {
+    return showAppNotification({
+      title: 'Unlisted',
+      body: 'Notifications are turned on for this device.',
+      tag: 'unlisted-test',
+      url: activeSecret ? buildShareUrl(activeSecret) : undefined,
+    });
+  }, [activeSecret]);
+
   const createNewList = useCallback(async () => {
     const fresh = generateSecret();
     await openSecret(fresh, { updateHash: true });
@@ -393,18 +493,29 @@ export function useUnlistedApp() {
     shareUrl: activeSecret ? buildShareUrl(activeSecret) : '',
     title,
     tasks,
+    comments,
     lists,
     isOnline,
     peerCount,
     relayUrls,
     relayStatuses,
     storageStatus,
+    deviceId,
+    displayName,
+    notificationsSupported: isNotificationSupported(),
+    notificationPermission,
+    notificationsEnabled,
     setTitle,
     addTask,
     toggleTask,
     renameTask,
     deleteTask,
     clearCompleted,
+    addComment,
+    deleteComment,
+    setDisplayName,
+    toggleNotifications,
+    sendTestNotification,
     createNewList,
     switchToList,
     openSecretInput,

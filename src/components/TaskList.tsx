@@ -1,19 +1,23 @@
-import type { TaskItem } from '../crdt/listDoc';
+import type { CommentItem, TaskItem } from '../crdt/listDoc';
 import { TaskRow } from './TaskRow';
 
 export interface TaskListProps {
   tasks: TaskItem[];
+  comments: CommentItem[];
   onToggle: (id: string) => void;
   onRename: (id: string, title: string) => void;
   onDelete: (id: string) => void;
+  onOpenComments: (id: string) => void;
   onClearCompleted: () => void;
 }
 
 export function TaskList({
   tasks,
+  comments,
   onToggle,
   onRename,
   onDelete,
+  onOpenComments,
   onClearCompleted,
 }: TaskListProps) {
   if (tasks.length === 0) {
@@ -35,6 +39,10 @@ export function TaskList({
 
   const active = tasks.filter((t) => !t.completed);
   const completed = tasks.filter((t) => t.completed);
+  const commentCounts = new Map<string, number>();
+  for (const comment of comments) {
+    commentCounts.set(comment.taskId, (commentCounts.get(comment.taskId) ?? 0) + 1);
+  }
 
   return (
     <>
@@ -45,9 +53,11 @@ export function TaskList({
               <TaskRow
                 key={task.id}
                 task={task}
+                commentCount={commentCounts.get(task.id) ?? 0}
                 onToggle={onToggle}
                 onRename={onRename}
                 onDelete={onDelete}
+                onOpenComments={onOpenComments}
               />
             ))}
           </ul>
@@ -67,9 +77,11 @@ export function TaskList({
               <TaskRow
                 key={task.id}
                 task={task}
+                commentCount={commentCounts.get(task.id) ?? 0}
                 onToggle={onToggle}
                 onRename={onRename}
                 onDelete={onDelete}
+                onOpenComments={onOpenComments}
               />
             ))}
           </ul>

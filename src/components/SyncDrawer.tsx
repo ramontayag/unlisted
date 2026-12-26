@@ -11,7 +11,12 @@ export interface SyncDrawerProps {
   relayUrls: string[];
   relayStatuses: RelayStatus[];
   storageStatus: StoragePersistenceStatus;
+  notificationsSupported: boolean;
+  notificationPermission: NotificationPermission | 'unsupported';
+  notificationsEnabled: boolean;
   onClose: () => void;
+  onToggleNotifications: () => Promise<void>;
+  onSendTestNotification: () => Promise<boolean>;
   onAddRelay: (input: string) => { ok: true } | { ok: false; error: string };
   onUpdateRelay: (
     previousUrl: string,
@@ -39,7 +44,12 @@ export function SyncDrawer({
   relayUrls,
   relayStatuses,
   storageStatus,
+  notificationsSupported,
+  notificationPermission,
+  notificationsEnabled,
   onClose,
+  onToggleNotifications,
+  onSendTestNotification,
   onAddRelay,
   onUpdateRelay,
   onRemoveRelay,
@@ -50,6 +60,7 @@ export function SyncDrawer({
   const [editingUrl, setEditingUrl] = useState<string | null>(null);
   const [editDraft, setEditDraft] = useState('');
   const [editError, setEditError] = useState<string | null>(null);
+  const [testNotice, setTestNotice] = useState<string | null>(null);
 
   useEffect(() => {
     if (relayUrls.length > 0) {
@@ -172,6 +183,51 @@ export function SyncDrawer({
         {storageStatus !== 'persisted' && (
           <p className="helper-text">
             Add to Home Screen to keep lists saved long-term.
+          </p>
+        )}
+      </div>
+
+      <div className="panel-section">
+        <div className="status-summary">
+          <div className="status-summary-row">
+            <span className="status-summary-key">Notifications</span>
+            <button
+              type="button"
+              role="switch"
+              aria-checked={notificationsEnabled}
+              aria-label="Notifications"
+              className={`notif-switch${notificationsEnabled ? ' notif-switch--on' : ''}`}
+              disabled={!notificationsSupported || notificationPermission === 'denied'}
+              onClick={() => {
+                setTestNotice(null);
+                void onToggleNotifications();
+              }}
+            >
+              <span className="notif-switch-thumb" aria-hidden="true" />
+            </button>
+          </div>
+        </div>
+        {notificationsEnabled && (
+          <button
+            type="button"
+            className="text-action text-action--flush"
+            onClick={async () => {
+              const sent = await onSendTestNotification();
+              setTestNotice(sent ? 'Test sent' : 'Blocked by browser');
+              setTimeout(() => setTestNotice(null), 2500);
+            }}
+          >
+            {testNotice ?? 'Send test notification'}
+          </button>
+        )}
+        {!notificationsSupported && (
+          <p className="helper-text">
+            Install to your Home Screen to enable notifications.
+          </p>
+        )}
+        {notificationsSupported && notificationPermission === 'denied' && (
+          <p className="helper-text">
+            Notifications are blocked in your browser settings.
           </p>
         )}
       </div>

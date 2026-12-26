@@ -8,9 +8,19 @@ export interface TaskItem {
   updatedAt: number;
 }
 
+export interface CommentItem {
+  id: string;
+  taskId: string;
+  body: string;
+  author: string;
+  deviceId: string;
+  createdAt: number;
+}
+
 export interface ListSnapshot {
   title: string;
   tasks: TaskItem[];
+  comments: CommentItem[];
 }
 
 export const DEFAULT_LIST_TITLE = 'Untitled list';
@@ -31,11 +41,13 @@ export class ListDoc {
   readonly doc: Y.Doc;
   readonly meta: Y.Map<unknown>;
   readonly tasks: Y.Map<Y.Map<unknown>>;
+  readonly comments: Y.Map<Y.Map<unknown>>;
 
   constructor(doc?: Y.Doc) {
     this.doc = doc ?? new Y.Doc();
     this.meta = this.doc.getMap<unknown>('meta');
     this.tasks = this.doc.getMap<Y.Map<unknown>>('tasks');
+    this.comments = this.doc.getMap<Y.Map<unknown>>('comments');
   }
 
   getTitle(): string {
@@ -111,10 +123,25 @@ export class ListDoc {
     return true;
   }
 
+  private removeCommentsForTaskIds(taskIds: Set<string>): void {
+    if (taskIds.size === 0) return;
+    const commentIdsToDelete: string[] = [];
+    this.comments.forEach((commentMap, commentId) => {
+      const taskId = readString(commentMap.get('taskId'), '');
+      if (taskIds.has(taskId)) {
+        commentIdsToDelete.push(commentId);
+      }
+    });
+    for (const commentId of commentIdsToDelete) {
+      this.comments.delete(commentId);
+    }
+  }
+
   deleteTask(id: string): boolean {
     if (!this.tasks.has(id)) return false;
     this.doc.transact(() => {
       this.tasks.delete(id);
+      this.removeCommentsForTaskIds(new Set([id]));
     }, null);
     return true;
   }
@@ -128,12 +155,80 @@ export class ListDoc {
     });
     if (toRemove.length === 0) return 0;
 
+    const removedSet = new Set(toRemove);
     this.doc.transact(() => {
       for (const id of toRemove) {
         this.tasks.delete(id);
       }
+      this.removeCommentsForTaskIds(removedSet);
     }, null);
     return toRemove.length;
+  }
+
+  addComment(
+    taskId: string,
+    body: string,
+    options?: { author?: string; deviceId?: string; id?: string },
+  ): CommentItem | null {
+    const trimmed = body.trim();
+    if (!trimmed || !this.tasks.has(taskId)) return null;
+
+    const commentId = options?.id ?? crypto.randomUUID();
+    const comment: CommentItem = {
+      id: commentId,
+      taskId,
+      body: trimmed,
+      author: (options?.author ?? '').trim(),
+      deviceId: options?.deviceId ?? '',
+      createdAt: Date.now(),
+    };
+
+    this.doc.transact(() => {
+      const commentMap = new Y.Map<unknown>();
+      commentMap.set('taskId', comment.taskId);
+      commentMap.set('body', comment.body);
+      commentMap.set('author', comment.author);
+      commentMap.set('deviceId', comment.deviceId);
+      commentMap.set('createdAt', comment.createdAt);
+      this.comments.set(commentId, commentMap);
+    }, null);
+
+    return comment;
+  }
+
+  deleteComment(commentId: string): boolean {
+    if (!this.comments.has(commentId)) return false;
+    this.doc.transact(() => {
+      this.comments.delete(commentId);
+    }, null);
+    return true;
+  }
+
+  getComments(): CommentItem[] {
+    const items: CommentItem[] = [];
+    this.comments.forEach((commentMap, id) => {
+      const taskId = readString(commentMap.get('taskId'), '');
+      if (!taskId || !this.tasks.has(taskId)) return;
+      items.push({
+        id,
+        taskId,
+        body: readString(commentMap.get('body'), ''),
+        author: readString(commentMap.get('author'), ''),
+        deviceId: readString(commentMap.get('deviceId'), ''),
+        createdAt: readNumber(commentMap.get('createdAt'), 0),
+      });
+    });
+
+    items.sort((a, b) => {
+      if (a.createdAt !== b.createdAt) return a.createdAt - b.createdAt;
+      return a.id.localeCompare(b.id);
+    });
+
+    return items;
+  }
+
+  getCommentsForTask(taskId: string): CommentItem[] {
+    return this.getComments().filter((c) => c.taskId === taskId);
   }
 
   getTasks(): TaskItem[] {
@@ -167,6 +262,7 @@ export class ListDoc {
     return {
       title: this.getTitle(),
       tasks: this.getTasks(),
+      comments: this.getComments(),
     };
   }
 
