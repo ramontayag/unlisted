@@ -278,4 +278,95 @@ describe('Unlisted App UI', () => {
       });
     }
   });
+
+  it('pastes bullet lists into composer to add multiple ordered tasks including completed ones', async () => {
+    render(<App />);
+    await waitFor(async () => {
+      expect(window.location.hash).toMatch(/^#[A-Za-z0-9_-]{43}$/);
+      expect(await getAllLists()).toHaveLength(1);
+    });
+
+    const input = screen.getByPlaceholderText('Add an item…') as HTMLInputElement;
+    fireEvent.paste(input, {
+      clipboardData: {
+        getData: (type: string) =>
+          type === 'text/plain' ? '- Apples\n- [x] Bananas\n• Oat milk' : '',
+      },
+    });
+
+    expect(await screen.findByText('Apples')).toBeTruthy();
+    expect(screen.getByText('Oat milk')).toBeTruthy();
+    expect(screen.getByText('Bananas')).toBeTruthy();
+    expect(screen.getByText('Completed (1)')).toBeTruthy();
+    expect(screen.getByRole('status').textContent).toBe('Added 3 items');
+
+    const activeItems = screen
+      .getByRole('region', { name: 'Active items' })
+      .querySelectorAll('.task-title-btn');
+    expect(Array.from(activeItems).map((el) => el.textContent)).toEqual([
+      'Apples',
+      'Oat milk',
+    ]);
+  });
+
+  it('strips a single pasted bullet without auto-submitting and leaves plain single-line paste default', async () => {
+    render(<App />);
+    await waitFor(async () => {
+      expect(window.location.hash).toMatch(/^#[A-Za-z0-9_-]{43}$/);
+      expect(await getAllLists()).toHaveLength(1);
+    });
+
+    const input = screen.getByPlaceholderText('Add an item…') as HTMLInputElement;
+    fireEvent.paste(input, {
+      clipboardData: {
+        getData: (type: string) => (type === 'text/plain' ? '- Sourdough' : ''),
+      },
+    });
+    expect(input.value).toBe('Sourdough');
+    expect(screen.getByText('Empty list')).toBeTruthy();
+
+    fireEvent.change(input, { target: { value: '' } });
+    const plainEvent = new Event('paste', { bubbles: true, cancelable: true });
+    Object.defineProperty(plainEvent, 'clipboardData', {
+      value: {
+        getData: (type: string) => (type === 'text/plain' ? 'Coffee beans' : ''),
+      },
+    });
+    input.dispatchEvent(plainEvent);
+    expect(plainEvent.defaultPrevented).toBe(false);
+    expect(screen.getByText('Empty list')).toBeTruthy();
+  });
+
+  it('supports page-level bulk paste when idle and ignores it when a drawer is open', async () => {
+    render(<App />);
+    await waitFor(async () => {
+      expect(window.location.hash).toMatch(/^#[A-Za-z0-9_-]{43}$/);
+      expect(await getAllLists()).toHaveLength(1);
+    });
+
+    const dispatchWindowPaste = (text: string) => {
+      const ev = new Event('paste', { bubbles: true, cancelable: true });
+      Object.defineProperty(ev, 'clipboardData', {
+        value: {
+          getData: (type: string) => (type === 'text/plain' ? text : ''),
+        },
+      });
+      window.dispatchEvent(ev);
+      return ev;
+    };
+
+    // Ignored when Share drawer is open
+    fireEvent.click(screen.getByLabelText('Share list'));
+    await screen.findByText('Copy Link');
+    const blockedEvent = dispatchWindowPaste('Item A\nItem B');
+    expect(blockedEvent.defaultPrevented).toBe(false);
+    expect(screen.queryByText('Item A')).toBeNull();
+
+    // Close drawer and paste again at page level
+    fireEvent.click(screen.getByLabelText('Close Share'));
+    const bulkEvent = dispatchWindowPaste('Item A\nItem B');
+    expect(bulkEvent.defaultPrevented).toBe(true);
+    expect(await screen.findByText('Item A')).toBeTruthy();
+    expect(screen.getByText('Item B')).toBeTruthy();
+  });
 });

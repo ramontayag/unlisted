@@ -316,4 +316,29 @@ describe('ListDoc CRDT model', () => {
     expect(comments[1]?.author).toMatch(/^[a-z]+-[a-z]+$/);
     expect(comments[0]?.author).not.toBe(comments[1]?.author);
   });
+
+  it('adds bulk tasks atomically in exact pasted order above existing tasks', () => {
+    const list = new ListDoc();
+    list.addTask('Older item', 'old-1');
+
+    const origins: unknown[] = [];
+    list.doc.on('update', (_u, origin) => origins.push(origin));
+
+    const added = list.addTasks([
+      { title: '  First  ', id: 'b1' },
+      { title: '   ', id: 'skip' },
+      { title: 'Second done', completed: true, id: 'b2' },
+      { title: 'Third', id: 'b3' },
+    ]);
+
+    expect(added.map((t) => t.id)).toEqual(['b1', 'b2', 'b3']);
+    expect(origins).toEqual([null]);
+
+    const all = list.getTasks();
+    const active = all.filter((t) => !t.completed);
+    const completed = all.filter((t) => t.completed);
+
+    expect(active.map((t) => t.title)).toEqual(['First', 'Third', 'Older item']);
+    expect(completed.map((t) => t.title)).toEqual(['Second done']);
+  });
 });

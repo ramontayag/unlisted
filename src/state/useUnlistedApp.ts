@@ -13,6 +13,7 @@ import {
   type ListSnapshot,
   type TaskItem,
 } from '../crdt/listDoc';
+import type { ParsedTaskInput } from '../crdt/parseTaskList';
 import {
   describeRemoteChanges,
   getNotificationPermission,
@@ -345,6 +346,10 @@ export function useUnlistedApp() {
     sessionRef.current?.listDoc.addTask(trimmed);
   }, []);
 
+  const addTasks = useCallback((items: ReadonlyArray<ParsedTaskInput>) => {
+    sessionRef.current?.listDoc.addTasks(items);
+  }, []);
+
   const toggleTask = useCallback((id: string) => {
     sessionRef.current?.listDoc.toggleTask(id);
   }, []);
@@ -538,6 +543,7 @@ export function useUnlistedApp() {
     notificationsEnabled,
     setTitle,
     addTask,
+    addTasks,
     toggleTask,
     renameTask,
     deleteTask,

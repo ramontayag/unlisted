@@ -1,5 +1,6 @@
-import { useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import EditorRoot from '../graphical/editor-root';
+import { isEditorInteraction } from '../graphical/interaction-boundary';
 import { Header } from './components/Header';
 import { ListsDrawer } from './components/ListsDrawer';
 import { ShareDrawer } from './components/ShareDrawer';
@@ -7,6 +8,7 @@ import { SyncDrawer } from './components/SyncDrawer';
 import { TaskCommentsDrawer } from './components/TaskCommentsDrawer';
 import { TaskComposer } from './components/TaskComposer';
 import { TaskList } from './components/TaskList';
+import { parsePastedTasks, type ParsedTaskInput } from './crdt/parseTaskList';
 import { useUnlistedApp } from './state/useUnlistedApp';
 import { useVisualViewport } from './state/useVisualViewport';
 
@@ -35,6 +37,40 @@ export function App() {
   const activeTaskComments = activeCommentTask
     ? app.comments.filter((c) => c.taskId === activeCommentTask.id)
     : [];
+  const hasOverlayOpen = openDrawer !== 'none' || activeCommentTask !== null;
+
+  const handleAddTasks = useCallback(
+    (items: ParsedTaskInput[]) => {
+      app.addTasks(items);
+      mainRef.current?.scrollTo?.({ top: 0, behavior: 'smooth' });
+    },
+    [app.addTasks],
+  );
+
+  useEffect(() => {
+    const isEditable = (node: EventTarget | Element | null) =>
+      node instanceof HTMLElement &&
+      (node.isContentEditable ||
+        node.tagName === 'INPUT' ||
+        node.tagName === 'TEXTAREA');
+
+    const onWindowPaste = (e: ClipboardEvent) => {
+      if (e.defaultPrevented || hasOverlayOpen || isEditorInteraction(e)) return;
+      if (isEditable(e.target) || isEditable(document.activeElement)) {
+        return;
+      }
+      const text = e.clipboardData?.getData('text/plain') ?? '';
+      if (!text) return;
+      const parsed = parsePastedTasks(text);
+      if (parsed.isBulk) {
+        e.preventDefault();
+        handleAddTasks(parsed.items);
+      }
+    };
+
+    window.addEventListener('paste', onWindowPaste);
+    return () => window.removeEventListener('paste', onWindowPaste);
+  }, [hasOverlayOpen, handleAddTasks]);
 
   return (
     <EditorRoot route={routeForState(openDrawer, activeCommentTask !== null)}>
@@ -80,6 +116,7 @@ export function App() {
               app.addTask(title);
               mainRef.current?.scrollTo?.({ top: 0, behavior: 'smooth' });
             }}
+            onAddTasks={handleAddTasks}
           />
         </div>
 

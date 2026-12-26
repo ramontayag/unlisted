@@ -1,5 +1,6 @@
 import * as Y from 'yjs';
 import { deriveHandleFromId } from '../storage/handles';
+import type { ParsedTaskInput } from './parseTaskList';
 
 export interface TaskItem {
   id: string;
@@ -90,6 +91,52 @@ export class ListDoc {
     }, null);
 
     return task;
+  }
+
+  addTasks(inputs: ReadonlyArray<ParsedTaskInput & { id?: string }>): TaskItem[] {
+    const cleaned = inputs
+      .map((item) => ({
+        id: item.id,
+        title: item.title.trim(),
+        completed: Boolean(item.completed),
+      }))
+      .filter((item) => item.title.length > 0);
+
+    if (cleaned.length === 0) return [];
+
+    let maxTimestamp = 0;
+    this.tasks.forEach((taskMap) => {
+      const created = readNumber(taskMap.get('createdAt'), 0);
+      const updated = readNumber(taskMap.get('updatedAt'), 0);
+      if (created > maxTimestamp) maxTimestamp = created;
+      if (updated > maxTimestamp) maxTimestamp = updated;
+    });
+
+    const baseNow = Math.max(Date.now(), maxTimestamp + cleaned.length);
+    const created: TaskItem[] = [];
+
+    this.doc.transact(() => {
+      cleaned.forEach((item, index) => {
+        const taskId = item.id ?? crypto.randomUUID();
+        const ts = baseNow - index;
+        const task: TaskItem = {
+          id: taskId,
+          title: item.title,
+          completed: item.completed,
+          createdAt: ts,
+          updatedAt: ts,
+        };
+        const taskMap = new Y.Map<unknown>();
+        taskMap.set('title', task.title);
+        taskMap.set('completed', task.completed);
+        taskMap.set('createdAt', task.createdAt);
+        taskMap.set('updatedAt', task.updatedAt);
+        this.tasks.set(taskId, taskMap);
+        created.push(task);
+      });
+    }, null);
+
+    return created;
   }
 
   renameTask(id: string, title: string): boolean {
