@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from 'react';
+import { useState, type FormEvent } from 'react';
 import type { StoragePersistenceStatus } from '../storage/persist';
 import { SUGGESTED_PUBLIC_RELAYS } from '../storage/settings';
 import type { RelayStatus } from '../sync/types';
@@ -54,19 +54,13 @@ export function SyncDrawer({
   onUpdateRelay,
   onRemoveRelay,
 }: SyncDrawerProps) {
-  const [relaysOpen, setRelaysOpen] = useState(relayUrls.length > 0);
+  const [relaysOpen, setRelaysOpen] = useState(false);
   const [urlInput, setUrlInput] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [editingUrl, setEditingUrl] = useState<string | null>(null);
   const [editDraft, setEditDraft] = useState('');
   const [editError, setEditError] = useState<string | null>(null);
   const [testNotice, setTestNotice] = useState<string | null>(null);
-
-  useEffect(() => {
-    if (relayUrls.length > 0) {
-      setRelaysOpen(true);
-    }
-  }, [relayUrls.length]);
 
   const statusMap = new Map(relayStatuses.map((s) => [s.url, s]));
   const reachableCount = relayStatuses.filter((s) => s.state === 'connected').length;

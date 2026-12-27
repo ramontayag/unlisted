@@ -11,6 +11,7 @@ import {
 } from '../listIndex';
 import { deriveHandleFromId, generateRandomHandle } from '../handles';
 import {
+  DEFAULT_PUBLIC_RELAYS,
   getOrCreateDeviceId,
   getOrCreateDisplayName,
   loadDisplayName,
@@ -73,6 +74,21 @@ describe('settings helpers', () => {
     expect(validateRelayUrl('https://relay.example.com').ok).toBe(false);
     expect(validateRelayUrl('not-a-url').ok).toBe(false);
     expect(validateRelayUrl('   ').ok).toBe(false);
+  });
+
+  it('returns default public relays when unset or invalid, and respects an explicit empty list', () => {
+    expect(loadRelayUrls()).toEqual([...DEFAULT_PUBLIC_RELAYS]);
+
+    // Explicitly clearing all relays is preserved across reloads
+    saveRelayUrls([]);
+    expect(loadRelayUrls()).toEqual([]);
+
+    // Corrupt or non-array values fall back to default relays
+    localStorage.setItem('unlisted:relayUrls', '{not-json');
+    expect(loadRelayUrls()).toEqual([...DEFAULT_PUBLIC_RELAYS]);
+
+    localStorage.setItem('unlisted:relayUrls', '"not-an-array"');
+    expect(loadRelayUrls()).toEqual([...DEFAULT_PUBLIC_RELAYS]);
   });
 
   it('saves and loads deduplicated valid relay URLs', () => {

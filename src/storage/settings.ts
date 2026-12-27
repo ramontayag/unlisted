@@ -5,11 +5,13 @@ const RELAY_URLS_KEY = 'unlisted:relayUrls';
 const DISPLAY_NAME_KEY = 'unlisted:displayName';
 const NOTIFICATIONS_ENABLED_KEY = 'unlisted:notificationsEnabled';
 
-export const SUGGESTED_PUBLIC_RELAYS: readonly string[] = [
+export const DEFAULT_PUBLIC_RELAYS: readonly string[] = [
   'wss://relay.damus.io',
   'wss://nos.lol',
   'wss://relay.primal.net',
 ];
+
+export const SUGGESTED_PUBLIC_RELAYS: readonly string[] = DEFAULT_PUBLIC_RELAYS;
 
 function createRandomId(): string {
   if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
@@ -64,9 +66,9 @@ export function validateRelayUrl(
 export function loadRelayUrls(): string[] {
   try {
     const raw = localStorage.getItem(RELAY_URLS_KEY);
-    if (!raw) return [];
+    if (raw === null) return [...DEFAULT_PUBLIC_RELAYS];
     const parsed: unknown = JSON.parse(raw);
-    if (!Array.isArray(parsed)) return [];
+    if (!Array.isArray(parsed)) return [...DEFAULT_PUBLIC_RELAYS];
     const result: string[] = [];
     const seen = new Set<string>();
     for (const item of parsed) {
@@ -79,7 +81,7 @@ export function loadRelayUrls(): string[] {
     }
     return result;
   } catch {
-    return [];
+    return [...DEFAULT_PUBLIC_RELAYS];
   }
 }
 

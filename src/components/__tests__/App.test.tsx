@@ -4,6 +4,30 @@ import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/re
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { App } from '../../App';
 import { deleteListEntry, getAllLists } from '../../storage/listIndex';
+import { DEFAULT_PUBLIC_RELAYS } from '../../storage/settings';
+
+vi.mock('nostr-tools/relay', () => ({
+  Relay: class FakeRelay {
+    readonly url: string;
+    connected = false;
+    onclose: (() => void) | null = null;
+    constructor(url: string) {
+      this.url = url;
+    }
+    async connect() {
+      this.connected = true;
+    }
+    subscribe() {
+      return { close() {} };
+    }
+    async publish() {
+      return 'ok';
+    }
+    close() {
+      this.connected = false;
+    }
+  },
+}));
 
 describe('Unlisted App UI', () => {
   const persistSpy = vi.fn(async () => true);
@@ -122,15 +146,22 @@ describe('Unlisted App UI', () => {
     expect(await screen.findByText('Sourdough')).toBeTruthy();
   });
 
-  it('validates, adds, and removes wss:// relays in the relay settings drawer', async () => {
+  it('loads default relays and validates, adds, edits, and removes wss:// relays in the relay settings drawer', async () => {
     render(<App />);
     await waitFor(() => {
       expect(window.location.hash).toMatch(/^#[A-Za-z0-9_-]{43}$/);
     });
 
     fireEvent.click(screen.getByRole('button', { name: /Sync status:/i }));
-    fireEvent.click(await screen.findByRole('button', { name: /Sync relays/i }));
+    const relaysToggle = await screen.findByRole('button', { name: /Sync relays/i });
+    expect(relaysToggle.getAttribute('aria-expanded')).toBe('false');
+    expect(screen.queryByLabelText('Relay WebSocket URL')).toBeNull();
+    fireEvent.click(relaysToggle);
     const relayInput = await screen.findByLabelText('Relay WebSocket URL');
+
+    for (const url of DEFAULT_PUBLIC_RELAYS) {
+      expect(screen.getByText(url)).toBeTruthy();
+    }
 
     // Reject insecure ws://
     fireEvent.change(relayInput, { target: { value: 'ws://insecure.local' } });
@@ -155,6 +186,20 @@ describe('Unlisted App UI', () => {
     await waitFor(() => {
       expect(screen.queryByText('wss://relay.home.ts.net')).toBeNull();
     });
+
+    // Removing all default relays persists opt-out and reveals suggestion chips
+    for (const url of DEFAULT_PUBLIC_RELAYS) {
+      fireEvent.click(screen.getByLabelText(`Remove relay ${url}`));
+    }
+    await waitFor(() => {
+      expect(screen.queryByText(DEFAULT_PUBLIC_RELAYS[0])).toBeNull();
+      expect(
+        screen.getByRole('button', {
+          name: `+ ${DEFAULT_PUBLIC_RELAYS[0].replace('wss://', '')}`,
+        }),
+      ).toBeTruthy();
+    });
+    expect(localStorage.getItem('unlisted:relayUrls')).toBe('[]');
   });
 
   it('renders offline QR + Copy Link in Share drawer and shows NFC button only when supported', async () => {
