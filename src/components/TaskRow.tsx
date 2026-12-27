@@ -5,6 +5,11 @@ export interface TaskRowProps {
   task: TaskItem;
   commentCount: number;
   sections: SectionItem[];
+  canDrag?: boolean;
+  isDragging?: boolean;
+  dropIndicator?: 'before' | 'after' | null;
+  onDragStart?: (taskId: string, e: PointerEvent<HTMLButtonElement>) => void;
+  onKeyboardMove?: (taskId: string, direction: 'up' | 'down') => void;
   onToggle: (id: string) => void;
   onRename: (id: string, title: string) => void;
   onSetSection: (id: string, sectionId: string | null) => void;
@@ -16,6 +21,11 @@ export function TaskRow({
   task,
   commentCount,
   sections,
+  canDrag = false,
+  isDragging = false,
+  dropIndicator = null,
+  onDragStart,
+  onKeyboardMove,
   onToggle,
   onRename,
   onSetSection,
@@ -67,8 +77,52 @@ export function TaskRow({
     setEditing(false);
   };
 
+  const rowClassName = [
+    'task-row',
+    canDrag && !task.completed ? 'task-row--has-handle' : '',
+    isDragging ? 'task-row--dragging' : '',
+    dropIndicator === 'before' ? 'task-row--drop-before' : '',
+    dropIndicator === 'after' ? 'task-row--drop-after' : '',
+  ]
+    .filter(Boolean)
+    .join(' ');
+
   return (
-    <li className="task-row" ref={rowRef}>
+    <li
+      className={rowClassName}
+      ref={rowRef}
+      data-task-id={task.completed ? undefined : task.id}
+      data-task-section={task.completed ? undefined : (task.sectionId ?? '')}
+    >
+      {canDrag && !editing && !task.completed && (
+        <button
+          type="button"
+          className="drag-handle"
+          aria-label={`Reorder "${task.title}"`}
+          title="Drag to reorder"
+          onPointerDown={(e) => onDragStart?.(task.id, e)}
+          onDragStart={(e) => e.preventDefault()}
+          onKeyDown={(e) => {
+            if (e.key === 'ArrowUp') {
+              e.preventDefault();
+              onKeyboardMove?.(task.id, 'up');
+            } else if (e.key === 'ArrowDown') {
+              e.preventDefault();
+              onKeyboardMove?.(task.id, 'down');
+            }
+          }}
+        >
+          <svg width="10" height="14" viewBox="0 0 10 14" fill="none" aria-hidden="true">
+            <circle cx="2.5" cy="2.5" r="1.25" fill="currentColor" />
+            <circle cx="7.5" cy="2.5" r="1.25" fill="currentColor" />
+            <circle cx="2.5" cy="7" r="1.25" fill="currentColor" />
+            <circle cx="7.5" cy="7" r="1.25" fill="currentColor" />
+            <circle cx="2.5" cy="11.5" r="1.25" fill="currentColor" />
+            <circle cx="7.5" cy="11.5" r="1.25" fill="currentColor" />
+          </svg>
+        </button>
+      )}
+
       <button
         type="button"
         className="task-check-btn"

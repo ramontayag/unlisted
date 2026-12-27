@@ -494,4 +494,130 @@ describe('ListDoc CRDT model', () => {
     expect(t1.sectionId).toBeNull();
     expect(list.getCommentsForTask('t1')[0]?.body).toBe('Honeycrisp');
   });
+
+  it('reorders active tasks within and across sections using fractional order and rebalances tight gaps', () => {
+    const list = new ListDoc();
+    const produce = list.addSection('Produce', 'sec-p')!;
+    const meat = list.addSection('Meat', 'sec-m')!;
+
+    list.addTasks([
+      { title: 'A', id: 'a' },
+      { title: 'B', id: 'b' },
+      { title: 'C', id: 'c' },
+    ]);
+    expect(list.getTasks().map((t) => t.id)).toEqual(['a', 'b', 'c']);
+
+    // No-op when dropping at same position
+    expect(list.moveTask('b', null, 1)).toBe(false);
+
+    // Move C to top, then A to middle
+    expect(list.moveTask('c', null, 0)).toBe(true);
+    expect(list.getTasks().map((t) => t.id)).toEqual(['c', 'a', 'b']);
+    expect(list.moveTask('a', null, 2)).toBe(true);
+    expect(list.getTasks().map((t) => t.id)).toEqual(['c', 'b', 'a']);
+
+    // Tight gap forces clean rebalancing
+    list.tasks.get('c')?.set('order', 1000);
+    list.tasks.get('b')?.set('order', 1000.0005);
+    list.tasks.get('a')?.set('order', 2000);
+    expect(list.moveTask('a', null, 1)).toBe(true);
+    expect(list.getTasks().map((t) => t.id)).toEqual(['c', 'a', 'b']);
+    expect(list.getTasks().map((t) => t.order)).toEqual([1000, 2000, 3000]);
+
+    // Move across sections atomically with origin === null
+    const origins: unknown[] = [];
+    list.doc.on('update', (_u, origin) => origins.push(origin));
+    list.addTask('Spinach', 's1', { sectionId: produce.id });
+    list.addTask('Carrots', 's2', { sectionId: produce.id });
+    origins.length = 0;
+
+    expect(list.moveTask('a', produce.id, 1)).toBe(true);
+    expect(origins).toEqual([null]);
+    expect(
+      list
+        .getTasks()
+        .filter((t) => t.sectionId === produce.id)
+        .map((t) => t.id),
+    ).toEqual(['s2', 'a', 's1']);
+
+    // Preserves order through complete/uncheck and delete/restore
+    list.toggleTask('a');
+    list.toggleTask('a');
+    const snap = list.deleteTaskWithSnapshot('a')!;
+    list.restoreDeleted(snap);
+    expect(
+      list
+        .getTasks()
+        .filter((t) => t.sectionId === produce.id)
+        .map((t) => t.id),
+    ).toEqual(['s2', 'a', 's1']);
+
+    // Moving to an empty section and ungrouping back to null
+    expect(list.moveTask('a', meat.id, 0)).toBe(true);
+    expect(list.getTasks().find((t) => t.id === 'a')?.sectionId).toBe(meat.id);
+    expect(list.moveTask('a', null, 0)).toBe(true);
+    expect(list.getTasks().find((t) => t.id === 'a')?.sectionId).toBeNull();
+  });
+
+  it('keeps legacy tasks without order sorted by createdAt desc and normalizes on drag', () => {
+    const list = new ListDoc();
+    list.doc.transact(() => {
+      const make = (id: string, title: string, createdAt: number) => {
+        const m = new Y.Map<unknown>();
+        m.set('title', title);
+        m.set('completed', false);
+        m.set('sectionId', null);
+        m.set('createdAt', createdAt);
+        m.set('updatedAt', createdAt);
+        list.tasks.set(id, m);
+      };
+      make('old', 'Old', 100);
+      make('mid', 'Mid', 200);
+      make('new', 'New', 300);
+    }, null);
+
+    expect(list.getTasks().map((t) => t.id)).toEqual(['new', 'mid', 'old']);
+
+    // Adding a new ordered task puts it at the top above legacy items
+    list.addTask('Newest', 'newest');
+    expect(list.getTasks().map((t) => t.id)).toEqual(['newest', 'new', 'mid', 'old']);
+
+    // Dragging a legacy task normalizes the bucket so subsequent positions stick
+    expect(list.moveTask('old', null, 1)).toBe(true);
+    expect(list.getTasks().map((t) => t.id)).toEqual(['newest', 'old', 'new', 'mid']);
+    expect(list.getTasks().every((t) => typeof t.order === 'number')).toBe(true);
+  });
+
+  it('supports moveSectionToIndex and merges concurrent task reorder with edits', () => {
+    const seed = new ListDoc();
+    seed.addSection('A', 'sa');
+    seed.addSection('B', 'sb');
+    seed.addSection('C', 'sc');
+    seed.addTasks([
+      { title: 'One', id: 't1' },
+      { title: 'Two', id: 't2' },
+    ]);
+    const base = Y.encodeStateAsUpdate(seed.doc);
+
+    const peerA = new ListDoc();
+    const peerB = new ListDoc();
+    Y.applyUpdate(peerA.doc, base, 'nostr');
+    Y.applyUpdate(peerB.doc, base, 'nostr');
+
+    expect(peerA.moveSectionToIndex('sc', 0)).toBe(true);
+    expect(peerA.moveSectionToIndex('sc', 0)).toBe(false);
+    expect(peerA.moveTask('t2', null, 0)).toBe(true);
+    peerB.renameTask('t2', 'Two (edited)');
+
+    const uA = Y.encodeStateAsUpdate(peerA.doc);
+    const uB = Y.encodeStateAsUpdate(peerB.doc);
+    Y.applyUpdate(peerA.doc, uB, 'webrtc');
+    Y.applyUpdate(peerB.doc, uA, 'webrtc');
+
+    for (const d of [peerA, peerB]) {
+      expect(d.getSections().map((s) => s.id)).toEqual(['sc', 'sa', 'sb']);
+      expect(d.getTasks().map((t) => t.id)).toEqual(['t2', 't1']);
+      expect(d.getTasks()[0]?.title).toBe('Two (edited)');
+    }
+  });
 });

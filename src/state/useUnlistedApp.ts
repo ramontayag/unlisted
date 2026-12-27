@@ -403,6 +403,10 @@ export function useUnlistedApp() {
     sessionRef.current?.listDoc.moveSection(id, direction);
   }, []);
 
+  const moveSectionToIndex = useCallback((id: string, targetIndex: number) => {
+    sessionRef.current?.listDoc.moveSectionToIndex(id, targetIndex);
+  }, []);
+
   const deleteSection = useCallback((id: string) => {
     sessionRef.current?.listDoc.deleteSection(id);
   }, []);
@@ -410,6 +414,13 @@ export function useUnlistedApp() {
   const setTaskSection = useCallback((taskId: string, sectionId: string | null) => {
     sessionRef.current?.listDoc.setTaskSection(taskId, sectionId);
   }, []);
+
+  const moveTask = useCallback(
+    (taskId: string, targetSectionId: string | null, targetIndex?: number) => {
+      sessionRef.current?.listDoc.moveTask(taskId, targetSectionId, targetIndex);
+    },
+    [],
+  );
 
   const toggleTask = useCallback((id: string) => {
     sessionRef.current?.listDoc.toggleTask(id);
@@ -648,8 +659,10 @@ export function useUnlistedApp() {
     addSection,
     renameSection,
     moveSection,
+    moveSectionToIndex,
     deleteSection,
     setTaskSection,
+    moveTask,
     toggleTask,
     renameTask,
     deleteTask,

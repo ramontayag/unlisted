@@ -443,9 +443,79 @@ button:disabled {
 }
 
 /* Task Sections */
-.task-section {
+.task-list-root {
   display: flex;
   flex-direction: column;
+  gap: var(--space-5);
+}
+
+.task-section {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+}
+
+.task-section--dragging {
+  opacity: 0.4;
+}
+
+.task-section--drop-before::before,
+.task-section--drop-after::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 2px;
+  background: var(--signal-orange);
+  border-radius: var(--radius-pill);
+  pointer-events: none;
+  z-index: 2;
+}
+
+.task-section--drop-before::before {
+  top: calc(var(--space-5) / -2);
+}
+
+.task-section--drop-after::after {
+  bottom: calc(var(--space-5) / -2);
+}
+
+.task-section--drop-inside .section-empty {
+  border-color: var(--signal-orange);
+  color: var(--ink-primary);
+  background: var(--color-1-transparent);
+}
+
+.task-section--drop-inside .section-header {
+  border-radius: var(--radius-sm);
+  background: var(--color-1-transparent);
+}
+
+.task-section--drop-inside .task-list {
+  border-color: var(--signal-orange);
+}
+
+.drop-zone-ungrouped {
+  padding: var(--space-3) var(--space-4);
+  border: var(--border-m) dashed var(--line-strong);
+  border-radius: var(--radius-md);
+  font-family: var(--font-data);
+  font-size: var(--size-m);
+  line-height: var(--line-m);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--ink-muted);
+  text-align: center;
+  transition:
+    border-color var(--motion-duration) var(--motion-easing),
+    background-color var(--motion-duration) var(--motion-easing),
+    color var(--motion-duration) var(--motion-easing);
+}
+
+.drop-zone-ungrouped--active {
+  border-color: var(--signal-orange);
+  color: var(--ink-primary);
+  background: var(--color-1-transparent);
 }
 
 .task-list {
@@ -459,6 +529,7 @@ button:disabled {
 }
 
 .task-row {
+  position: relative;
   display: flex;
   align-items: center;
   gap: var(--space-2);
@@ -466,6 +537,80 @@ button:disabled {
   padding: var(--space-1) var(--space-1) var(--space-1) var(--space-2);
   border-bottom: var(--border-m) solid var(--line);
   transition: background-color var(--motion-duration) var(--motion-easing);
+}
+
+.task-row--has-handle {
+  padding-left: var(--space-1);
+  gap: var(--space-1);
+}
+
+.task-row--dragging {
+  opacity: 0.4;
+  background: var(--bg-well);
+}
+
+.task-row--drop-before::before,
+.task-row--drop-after::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 2px;
+  background: var(--signal-orange);
+  pointer-events: none;
+  z-index: 2;
+}
+
+.task-row--drop-before::before {
+  top: 0;
+}
+
+.task-row--drop-after::after {
+  bottom: 0;
+}
+
+.drag-handle {
+  width: 28px;
+  height: var(--touch-target);
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--radius-sm);
+  color: var(--ink-muted);
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  transition:
+    color var(--motion-duration) var(--motion-easing),
+    background-color var(--motion-duration) var(--motion-easing);
+}
+
+.drag-handle--section {
+  width: 24px;
+  height: 36px;
+  margin-left: calc(var(--space-xs) * -1);
+}
+
+.drag-handle:active {
+  cursor: grabbing;
+  color: var(--ink-primary);
+  background: var(--bg-well);
+}
+
+@media (hover: hover) {
+  .drag-handle:hover {
+    color: var(--ink-primary);
+    background: var(--bg-well);
+  }
+}
+
+body.is-dragging,
+body.is-dragging * {
+  cursor: grabbing !important;
+  user-select: none !important;
+  -webkit-user-select: none !important;
 }
 
 .task-row:last-child {
@@ -652,6 +797,13 @@ button:disabled {
   justify-content: space-between;
   gap: var(--space-2);
   padding: 0 var(--space-1) var(--space-2);
+}
+
+.section-heading-group {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-xxs);
+  min-width: 0;
 }
 
 .section-toggle {
@@ -1758,6 +1910,18 @@ button:disabled {
   gap: var(--space-4);
 }
 
+.app-shell[data-keyboard-open='true'] .task-list-root {
+  gap: var(--space-4);
+}
+
+.app-shell[data-keyboard-open='true'] .task-section--drop-before::before {
+  top: calc(var(--space-4) / -2);
+}
+
+.app-shell[data-keyboard-open='true'] .task-section--drop-after::after {
+  bottom: calc(var(--space-4) / -2);
+}
+
 .app-shell[data-keyboard-open='true'] .composer-dock {
   padding-top: var(--space-2);
   padding-bottom: var(--space-2);
@@ -1859,7 +2023,9 @@ button:disabled {
   .drawer-backdrop,
   .drawer-panel,
   .undo-bar,
-  .progress-fill {
+  .progress-fill,
+  .drag-handle,
+  .drop-zone-ungrouped {
     animation: none !important;
     transition: none !important;
   }

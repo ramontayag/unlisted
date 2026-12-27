@@ -14,6 +14,7 @@ export interface TaskItem {
   title: string;
   completed: boolean;
   sectionId: string | null;
+  order?: number;
   createdAt: number;
   updatedAt: number;
 }
@@ -158,7 +159,16 @@ export class ListDoc {
     const index = ordered.findIndex((s) => s.id === id);
     if (index === -1) return false;
     const targetIndex = direction === 'up' ? index - 1 : index + 1;
-    if (targetIndex < 0 || targetIndex >= ordered.length) return false;
+    return this.moveSectionToIndex(id, targetIndex);
+  }
+
+  moveSectionToIndex(id: string, targetIndex: number): boolean {
+    const ordered = this.getSections();
+    const index = ordered.findIndex((s) => s.id === id);
+    if (index === -1) return false;
+    if (targetIndex < 0 || targetIndex >= ordered.length || targetIndex === index) {
+      return false;
+    }
 
     const moving = ordered[index];
     const withoutMoving = ordered.filter((s) => s.id !== id);
@@ -199,6 +209,17 @@ export class ListDoc {
     return true;
   }
 
+  private getMinTaskOrder(): number {
+    let min = Infinity;
+    this.tasks.forEach((taskMap) => {
+      const raw = taskMap.get('order');
+      if (typeof raw === 'number' && Number.isFinite(raw) && raw < min) {
+        min = raw;
+      }
+    });
+    return min;
+  }
+
   addTask(
     title: string,
     id?: string,
@@ -206,6 +227,8 @@ export class ListDoc {
   ): TaskItem {
     const taskId = id ?? crypto.randomUUID();
     const now = Date.now();
+    const minOrder = this.getMinTaskOrder();
+    const order = Number.isFinite(minOrder) ? minOrder - 1000 : 1000;
     const sectionId =
       options?.sectionId && this.sections.has(options.sectionId)
         ? options.sectionId
@@ -215,6 +238,7 @@ export class ListDoc {
       title,
       completed: Boolean(options?.completed),
       sectionId,
+      order,
       createdAt: now,
       updatedAt: now,
     };
@@ -224,6 +248,7 @@ export class ListDoc {
       taskMap.set('title', task.title);
       taskMap.set('completed', task.completed);
       taskMap.set('sectionId', task.sectionId);
+      taskMap.set('order', task.order);
       taskMap.set('createdAt', task.createdAt);
       taskMap.set('updatedAt', task.updatedAt);
       this.tasks.set(taskId, taskMap);
@@ -268,6 +293,10 @@ export class ListDoc {
     });
 
     let nextSectionOrder = maxSectionOrder + 1000;
+    const minOrder = this.getMinTaskOrder();
+    const startOrder = Number.isFinite(minOrder)
+      ? minOrder - cleaned.length * 1000
+      : 1000;
     const baseNow = Math.max(Date.now(), maxTimestamp + cleaned.length);
     const created: TaskItem[] = [];
 
@@ -306,6 +335,7 @@ export class ListDoc {
           title: item.title,
           completed: item.completed,
           sectionId: resolvedSectionId,
+          order: startOrder + index * 1000,
           createdAt: ts,
           updatedAt: ts,
         };
@@ -313,6 +343,7 @@ export class ListDoc {
         taskMap.set('title', task.title);
         taskMap.set('completed', task.completed);
         taskMap.set('sectionId', task.sectionId);
+        taskMap.set('order', task.order);
         taskMap.set('createdAt', task.createdAt);
         taskMap.set('updatedAt', task.updatedAt);
         this.tasks.set(taskId, taskMap);
@@ -331,6 +362,72 @@ export class ListDoc {
       taskMap.set('sectionId', sectionId);
       taskMap.set('updatedAt', Date.now());
     }, null);
+    return true;
+  }
+
+  moveTask(
+    id: string,
+    targetSectionId: string | null,
+    targetIndex?: number,
+  ): boolean {
+    const taskMap = this.tasks.get(id);
+    if (!taskMap) return false;
+    if (targetSectionId !== null && !this.sections.has(targetSectionId)) {
+      return false;
+    }
+
+    const activeTasks = this.getTasks().filter((t) => !t.completed);
+    const moving = activeTasks.find((t) => t.id === id);
+    if (!moving) return false;
+
+    const currentSectionTasks = activeTasks.filter(
+      (t) => t.sectionId === moving.sectionId,
+    );
+    const currentIndex = currentSectionTasks.findIndex((t) => t.id === id);
+
+    const siblings = activeTasks.filter(
+      (t) => t.sectionId === targetSectionId && t.id !== id,
+    );
+    const clampedIndex =
+      targetIndex === undefined
+        ? siblings.length
+        : Math.max(0, Math.min(targetIndex, siblings.length));
+
+    if (moving.sectionId === targetSectionId && currentIndex === clampedIndex) {
+      return false;
+    }
+
+    const prev = siblings[clampedIndex - 1];
+    const next = siblings[clampedIndex];
+    const needsRebalance =
+      siblings.some((s) => s.order === undefined) ||
+      (prev !== undefined &&
+        next !== undefined &&
+        next.order! - prev.order! <= 0.001);
+
+    const now = Date.now();
+    this.doc.transact(() => {
+      if (moving.sectionId !== targetSectionId) {
+        taskMap.set('sectionId', targetSectionId);
+      }
+      if (needsRebalance) {
+        const reordered = [...siblings];
+        reordered.splice(clampedIndex, 0, moving);
+        reordered.forEach((item, i) => {
+          this.tasks.get(item.id)?.set('order', (i + 1) * 1000);
+        });
+      } else if (!prev && !next) {
+        taskMap.set('order', 1000);
+      } else if (!prev && next) {
+        taskMap.set('order', next.order! - 1000);
+      } else if (prev && !next) {
+        taskMap.set('order', prev.order! + 1000);
+      } else if (prev && next) {
+        taskMap.set('order', (prev.order! + next.order!) / 2);
+      }
+      taskMap.set('updatedAt', now);
+    }, null);
+
     return true;
   }
 
@@ -439,6 +536,9 @@ export class ListDoc {
         taskMap.set('title', task.title);
         taskMap.set('completed', task.completed);
         taskMap.set('sectionId', sectionId);
+        if (typeof task.order === 'number' && Number.isFinite(task.order)) {
+          taskMap.set('order', task.order);
+        }
         taskMap.set('createdAt', task.createdAt);
         taskMap.set('updatedAt', task.updatedAt);
         this.tasks.set(task.id, taskMap);
@@ -566,11 +666,17 @@ export class ListDoc {
         typeof rawSectionId === 'string' && this.sections.has(rawSectionId)
           ? rawSectionId
           : null;
+      const rawOrder = taskMap.get('order');
+      const order =
+        typeof rawOrder === 'number' && Number.isFinite(rawOrder)
+          ? rawOrder
+          : undefined;
       items.push({
         id,
         title: readString(taskMap.get('title'), ''),
         completed: readBoolean(taskMap.get('completed'), false),
         sectionId,
+        ...(order !== undefined ? { order } : {}),
         createdAt: readNumber(taskMap.get('createdAt'), 0),
         updatedAt: readNumber(taskMap.get('updatedAt'), 0),
       });
@@ -581,6 +687,14 @@ export class ListDoc {
         return a.completed ? 1 : -1;
       }
       if (!a.completed) {
+        const aHasOrder = a.order !== undefined;
+        const bHasOrder = b.order !== undefined;
+        if (aHasOrder !== bHasOrder) {
+          return aHasOrder ? -1 : 1;
+        }
+        if (aHasOrder && bHasOrder && a.order !== b.order) {
+          return a.order! - b.order!;
+        }
         if (b.createdAt !== a.createdAt) return b.createdAt - a.createdAt;
         return a.id.localeCompare(b.id);
       }

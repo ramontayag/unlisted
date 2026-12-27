@@ -65,20 +65,26 @@ export function App() {
     [app.activeListId],
   );
 
+  const expandSection = useCallback(
+    (sectionId: string) => {
+      if (!app.activeListId) return;
+      const listId = app.activeListId;
+      setCollapsedByList((prev) => {
+        const current = prev[listId] ?? [];
+        if (!current.includes(sectionId)) return prev;
+        return { ...prev, [listId]: current.filter((id) => id !== sectionId) };
+      });
+    },
+    [app.activeListId],
+  );
+
   const selectSectionForComposer = useCallback(
     (sectionId: string) => {
       setActiveSectionId(sectionId);
-      if (app.activeListId) {
-        const listId = app.activeListId;
-        setCollapsedByList((prev) => {
-          const current = prev[listId] ?? [];
-          if (!current.includes(sectionId)) return prev;
-          return { ...prev, [listId]: current.filter((id) => id !== sectionId) };
-        });
-      }
+      expandSection(sectionId);
       composerInputRef.current?.focus();
     },
-    [app.activeListId],
+    [expandSection],
   );
 
   const completedCount = app.tasks.filter((t) => t.completed).length;
@@ -179,10 +185,13 @@ export function App() {
               tasks={app.tasks}
               comments={app.comments}
               collapsedSectionIds={collapsedSectionIds}
+              scrollContainerRef={mainRef}
               onToggleSectionCollapse={toggleSectionCollapse}
+              onExpandSection={expandSection}
               onToggle={app.toggleTask}
               onRename={app.renameTask}
               onSetTaskSection={app.setTaskSection}
+              onMoveTask={app.moveTask}
               onDelete={app.deleteTask}
               onOpenComments={(id) => {
                 setOpenDrawer('none');
@@ -194,6 +203,7 @@ export function App() {
               }}
               onRenameSection={app.renameSection}
               onMoveSection={app.moveSection}
+              onMoveSectionToIndex={app.moveSectionToIndex}
               onDeleteSection={app.deleteSection}
               onSelectSectionForComposer={selectSectionForComposer}
             />

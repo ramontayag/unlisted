@@ -590,4 +590,120 @@ describe('Unlisted App UI', () => {
     expect(await screen.findByText('Completed (1)')).toBeTruthy();
     expect(screen.getByText('Bacon')).toBeTruthy();
   });
+
+  it('supports drag and drop and keyboard reordering for tasks and sections', async () => {
+    const mockRect = (top: number, height: number): DOMRect =>
+      ({
+        top,
+        bottom: top + height,
+        left: 0,
+        right: 300,
+        width: 300,
+        height,
+        x: 0,
+        y: top,
+        toJSON: () => ({}),
+      }) as DOMRect;
+
+    render(<App />);
+    await waitFor(async () => {
+      expect(window.location.hash).toMatch(/^#[A-Za-z0-9_-]{43}$/);
+      expect(await getAllLists()).toHaveLength(1);
+    });
+
+    const composer = screen.getByPlaceholderText('Add an item…');
+    fireEvent.paste(composer, {
+      clipboardData: {
+        getData: (type: string) =>
+          type === 'text/plain'
+            ? 'Meat:\n- Bacon\n- Ribeye\nProduce:\n- Spinach'
+            : '',
+      },
+    });
+
+    expect(await screen.findByRole('region', { name: 'Meat' })).toBeTruthy();
+    expect(screen.getByRole('region', { name: 'Produce' })).toBeTruthy();
+
+    // Assign rects so pointer drag hit-testing is deterministic in happy-dom
+    const meatRegion = screen.getByRole('region', { name: 'Meat' });
+    const produceRegion = screen.getByRole('region', { name: 'Produce' });
+    const baconRow = screen.getByText('Bacon').closest('[data-task-id]') as HTMLElement;
+    const ribeyeRow = screen.getByText('Ribeye').closest('[data-task-id]') as HTMLElement;
+    const spinachRow = screen.getByText('Spinach').closest('[data-task-id]') as HTMLElement;
+
+    vi.spyOn(meatRegion, 'getBoundingClientRect').mockImplementation(() => mockRect(0, 150));
+    vi.spyOn(baconRow, 'getBoundingClientRect').mockImplementation(() => mockRect(40, 50));
+    vi.spyOn(ribeyeRow, 'getBoundingClientRect').mockImplementation(() => mockRect(90, 50));
+    vi.spyOn(produceRegion, 'getBoundingClientRect').mockImplementation(() => mockRect(180, 100));
+    vi.spyOn(spinachRow, 'getBoundingClientRect').mockImplementation(() => mockRect(220, 50));
+
+    // Drag Ribeye above Bacon inside Meat
+    const ribeyeHandle = screen.getByLabelText('Reorder "Ribeye"');
+    fireEvent.pointerDown(ribeyeHandle, { pointerId: 1, button: 0, clientX: 10, clientY: 115 });
+    fireEvent.pointerMove(window, { pointerId: 1, clientX: 10, clientY: 45 });
+    fireEvent.pointerUp(window, { pointerId: 1, clientX: 10, clientY: 45 });
+
+    await waitFor(() => {
+      const titles = Array.from(
+        screen.getByRole('region', { name: 'Meat' }).querySelectorAll('.task-title-btn'),
+      ).map((el) => el.textContent);
+      expect(titles).toEqual(['Ribeye', 'Bacon']);
+    });
+
+    // Escape cancels an active drag without moving anything
+    fireEvent.pointerDown(ribeyeHandle, { pointerId: 2, button: 0, clientX: 10, clientY: 45 });
+    fireEvent.pointerMove(window, { pointerId: 2, clientX: 10, clientY: 230 });
+    fireEvent.keyDown(window, { key: 'Escape' });
+    fireEvent.pointerUp(window, { pointerId: 2, clientX: 10, clientY: 230 });
+    expect(screen.getByRole('region', { name: 'Meat' }).textContent).toContain('Ribeye');
+
+    // Collapse Produce, then drag Bacon onto Produce -> moves AND auto-expands Produce
+    fireEvent.click(screen.getByRole('button', { name: /Produce \(1\)/i }));
+    expect(screen.queryByText('Spinach')).toBeNull();
+    const baconHandle = screen.getByLabelText('Reorder "Bacon"');
+    fireEvent.pointerDown(baconHandle, { pointerId: 3, button: 0, clientX: 10, clientY: 115 });
+    fireEvent.pointerMove(window, { pointerId: 3, clientX: 10, clientY: 200 });
+    fireEvent.pointerUp(window, { pointerId: 3, clientX: 10, clientY: 200 });
+
+    await waitFor(() => {
+      const produceTitles = Array.from(
+        screen.getByRole('region', { name: 'Produce' }).querySelectorAll('.task-title-btn'),
+      ).map((el) => el.textContent);
+      expect(produceTitles).toEqual(['Bacon', 'Spinach']);
+    });
+
+    // Drag Produce section above Meat section
+    const produceHandle = screen.getByLabelText('Reorder section "Produce"');
+    fireEvent.pointerDown(produceHandle, { pointerId: 4, button: 0, clientX: 10, clientY: 200 });
+    fireEvent.pointerMove(window, { pointerId: 4, clientX: 10, clientY: 20 });
+    fireEvent.pointerUp(window, { pointerId: 4, clientX: 10, clientY: 20 });
+
+    await waitFor(() => {
+      const regions = screen
+        .getAllByRole('region')
+        .map((r) => r.getAttribute('aria-label'));
+      expect(regions.indexOf('Produce')).toBeLessThan(regions.indexOf('Meat'));
+    });
+
+    // Keyboard reorder moves Spinach above Bacon inside Produce
+    const spinachHandle = screen.getByLabelText('Reorder "Spinach"');
+    fireEvent.keyDown(spinachHandle, { key: 'ArrowUp' });
+    await waitFor(() => {
+      const produceTitles = Array.from(
+        screen.getByRole('region', { name: 'Produce' }).querySelectorAll('.task-title-btn'),
+      ).map((el) => el.textContent);
+      expect(produceTitles).toEqual(['Spinach', 'Bacon']);
+    });
+
+    // Keyboard reorder on section handle moves Produce back below Meat
+    fireEvent.keyDown(screen.getByLabelText('Reorder section "Produce"'), {
+      key: 'ArrowDown',
+    });
+    await waitFor(() => {
+      const regions = screen
+        .getAllByRole('region')
+        .map((r) => r.getAttribute('aria-label'));
+      expect(regions.indexOf('Meat')).toBeLessThan(regions.indexOf('Produce'));
+    });
+  });
 });
