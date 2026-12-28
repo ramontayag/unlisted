@@ -1,4 +1,12 @@
-import { useState, type ClipboardEvent, type FormEvent, type RefObject } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type ClipboardEvent,
+  type FormEvent,
+  type RefObject,
+} from 'react';
 import type { SectionItem } from '../crdt/listDoc';
 import { parsePastedTasks, type ParsedTaskInput } from '../crdt/parseTaskList';
 
@@ -25,6 +33,55 @@ export function TaskComposer({
   const [announcement, setAnnouncement] = useState('');
   const [creatingSection, setCreatingSection] = useState(false);
   const [newSectionTitle, setNewSectionTitle] = useState('');
+  const [scrollState, setScrollState] = useState({
+    hasOverflow: false,
+    canScrollLeft: false,
+    canScrollRight: false,
+  });
+  const sectionsRef = useRef<HTMLDivElement | null>(null);
+  const scrollToEndRef = useRef(false);
+
+  const updateScrollState = useCallback(() => {
+    const el = sectionsRef.current;
+    if (!el) return;
+    const maxScroll = el.scrollWidth - el.clientWidth;
+    const hasOverflow = maxScroll > 1;
+    const canScrollLeft = hasOverflow && el.scrollLeft > 1;
+    const canScrollRight = hasOverflow && el.scrollLeft < maxScroll - 1;
+    setScrollState((prev) =>
+      prev.hasOverflow === hasOverflow &&
+      prev.canScrollLeft === canScrollLeft &&
+      prev.canScrollRight === canScrollRight
+        ? prev
+        : { hasOverflow, canScrollLeft, canScrollRight },
+    );
+  }, []);
+
+  useEffect(() => {
+    const el = sectionsRef.current;
+    if (!el) return;
+
+    if (scrollToEndRef.current) {
+      scrollToEndRef.current = false;
+      el.scrollLeft = el.scrollWidth;
+    }
+
+    updateScrollState();
+    el.addEventListener('scroll', updateScrollState, { passive: true });
+    window.addEventListener('resize', updateScrollState);
+
+    const observer =
+      typeof ResizeObserver !== 'undefined'
+        ? new ResizeObserver(updateScrollState)
+        : null;
+    observer?.observe(el);
+
+    return () => {
+      el.removeEventListener('scroll', updateScrollState);
+      window.removeEventListener('resize', updateScrollState);
+      observer?.disconnect();
+    };
+  }, [sections, creatingSection, updateScrollState]);
 
   const activeSection = activeSectionId
     ? sections.find((s) => s.id === activeSectionId) ?? null
@@ -48,6 +105,7 @@ export function TaskComposer({
     setCreatingSection(false);
     if (created) {
       onSelectSection?.(created.id);
+      scrollToEndRef.current = true;
     }
     inputRef?.current?.focus();
   };
@@ -122,29 +180,43 @@ export function TaskComposer({
             </button>
           </form>
         ) : (
-          <div className="composer-sections" role="group" aria-label="Target section">
-            {sections.map((section) => {
-              const isSelected = activeSectionId === section.id;
-              return (
-                <button
-                  key={section.id}
-                  type="button"
-                  className={`section-pill${isSelected ? ' section-pill--active' : ''}`}
-                  aria-pressed={isSelected}
-                  onClick={() => onSelectSection?.(isSelected ? null : section.id)}
-                >
-                  {section.title}
-                </button>
-              );
-            })}
+          <div className="composer-sections-bar">
+            <div
+              ref={sectionsRef}
+              className="composer-sections"
+              role="group"
+              aria-label="Target section"
+              data-scroll-left={scrollState.canScrollLeft ? 'true' : undefined}
+              data-scroll-right={scrollState.canScrollRight ? 'true' : undefined}
+            >
+              {sections.map((section) => {
+                const isSelected = activeSectionId === section.id;
+                return (
+                  <button
+                    key={section.id}
+                    type="button"
+                    className={`section-pill${isSelected ? ' section-pill--active' : ''}`}
+                    aria-pressed={isSelected}
+                    onClick={() => onSelectSection?.(isSelected ? null : section.id)}
+                  >
+                    {section.title}
+                  </button>
+                );
+              })}
+            </div>
             {onAddSection && (
-              <button
-                type="button"
-                className="section-pill section-pill--add"
-                onClick={() => setCreatingSection(true)}
+              <div
+                className="composer-sections-action"
+                data-overflow={scrollState.hasOverflow ? 'true' : undefined}
               >
-                + Section
-              </button>
+                <button
+                  type="button"
+                  className="section-pill section-pill--add"
+                  onClick={() => setCreatingSection(true)}
+                >
+                  + Section
+                </button>
+              </div>
             )}
           </div>
         )

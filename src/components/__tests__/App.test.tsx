@@ -435,8 +435,10 @@ describe('Unlisted App UI', () => {
 
     expect(await screen.findByRole('region', { name: 'Meat' })).toBeTruthy();
 
-    // Target "Meat" from composer pill strip
+    // Target "Meat" from composer pill strip; "+ Section" stays pinned outside it
     const targetGroup = screen.getByRole('group', { name: 'Target section' });
+    const addSectionBtn = screen.getByRole('button', { name: '+ Section' });
+    expect(targetGroup.contains(addSectionBtn)).toBe(false);
     fireEvent.click(targetGroup.querySelector('button')!);
     const composer = screen.getByPlaceholderText('Add to Meat…');
     fireEvent.change(composer, { target: { value: 'Chicken thighs' } });
@@ -444,6 +446,14 @@ describe('Unlisted App UI', () => {
 
     const meatRegion = await screen.findByRole('region', { name: 'Meat' });
     expect(meatRegion.textContent).toContain('Chicken thighs');
+
+    // Create a second section via the pinned "+ Section" button and verify it selects it
+    fireEvent.click(addSectionBtn);
+    const secondSecInput = await screen.findByLabelText('Section name');
+    fireEvent.change(secondSecInput, { target: { value: 'Bakery' } });
+    fireEvent.submit(secondSecInput.closest('form')!);
+    expect(await screen.findByRole('region', { name: 'Bakery' })).toBeTruthy();
+    expect(screen.getByPlaceholderText('Add to Bakery…')).toBeTruthy();
 
     // Inline prefix auto-creates "Produce"
     fireEvent.change(composer, { target: { value: 'Produce: Spinach' } });
