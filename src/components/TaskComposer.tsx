@@ -10,6 +10,8 @@ import {
 import type { SectionItem } from '../crdt/listDoc';
 import { parsePastedTasks, type ParsedTaskInput } from '../crdt/parseTaskList';
 
+export const SECTION_DROPDOWN_THRESHOLD = 4;
+
 export interface TaskComposerProps {
   sections?: SectionItem[];
   activeSectionId?: string | null;
@@ -40,6 +42,8 @@ export function TaskComposer({
   });
   const sectionsRef = useRef<HTMLDivElement | null>(null);
   const scrollToEndRef = useRef(false);
+
+  const useDropdown = sections.length > SECTION_DROPDOWN_THRESHOLD;
 
   const updateScrollState = useCallback(() => {
     const el = sectionsRef.current;
@@ -81,7 +85,7 @@ export function TaskComposer({
       window.removeEventListener('resize', updateScrollState);
       observer?.disconnect();
     };
-  }, [sections, creatingSection, updateScrollState]);
+  }, [sections, creatingSection, useDropdown, updateScrollState]);
 
   const activeSection = activeSectionId
     ? sections.find((s) => s.id === activeSectionId) ?? null
@@ -180,34 +184,74 @@ export function TaskComposer({
             </button>
           </form>
         ) : (
-          <div className="composer-sections-bar">
-            <div
-              ref={sectionsRef}
-              className="composer-sections"
-              role="group"
-              aria-label="Target section"
-              data-scroll-left={scrollState.canScrollLeft ? 'true' : undefined}
-              data-scroll-right={scrollState.canScrollRight ? 'true' : undefined}
-            >
-              {sections.map((section) => {
-                const isSelected = activeSectionId === section.id;
-                return (
-                  <button
-                    key={section.id}
-                    type="button"
-                    className={`section-pill${isSelected ? ' section-pill--active' : ''}`}
-                    aria-pressed={isSelected}
-                    onClick={() => onSelectSection?.(isSelected ? null : section.id)}
-                  >
-                    {section.title}
-                  </button>
-                );
-              })}
-            </div>
+          <div
+            className={`composer-sections-bar${useDropdown ? ' composer-sections-bar--select' : ''}`}
+          >
+            {useDropdown ? (
+              <div className="composer-section-select-wrap">
+                <label htmlFor="composer-target-section" className="sr-only">
+                  Target section
+                </label>
+                <select
+                  id="composer-target-section"
+                  className="section-select"
+                  value={activeSectionId ?? ''}
+                  data-active={activeSectionId ? 'true' : undefined}
+                  onChange={(e) => onSelectSection?.(e.target.value || null)}
+                >
+                  <option value="">No section</option>
+                  {sections.map((section) => (
+                    <option key={section.id} value={section.id}>
+                      {section.title}
+                    </option>
+                  ))}
+                </select>
+                <svg
+                  className="section-select-chevron"
+                  width="12"
+                  height="12"
+                  viewBox="0 0 12 12"
+                  fill="none"
+                  aria-hidden="true"
+                >
+                  <path
+                    d="M3 4.5 6 7.5 9 4.5"
+                    stroke="currentColor"
+                    strokeWidth="1.5"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  />
+                </svg>
+              </div>
+            ) : (
+              <div
+                ref={sectionsRef}
+                className="composer-sections"
+                role="group"
+                aria-label="Target section"
+                data-scroll-left={scrollState.canScrollLeft ? 'true' : undefined}
+                data-scroll-right={scrollState.canScrollRight ? 'true' : undefined}
+              >
+                {sections.map((section) => {
+                  const isSelected = activeSectionId === section.id;
+                  return (
+                    <button
+                      key={section.id}
+                      type="button"
+                      className={`section-pill${isSelected ? ' section-pill--active' : ''}`}
+                      aria-pressed={isSelected}
+                      onClick={() => onSelectSection?.(isSelected ? null : section.id)}
+                    >
+                      {section.title}
+                    </button>
+                  );
+                })}
+              </div>
+            )}
             {onAddSection && (
               <div
                 className="composer-sections-action"
-                data-overflow={scrollState.hasOverflow ? 'true' : undefined}
+                data-overflow={!useDropdown && scrollState.hasOverflow ? 'true' : undefined}
               >
                 <button
                   type="button"

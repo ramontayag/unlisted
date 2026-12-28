@@ -34,6 +34,7 @@ body {
 
 button,
 input,
+select,
 textarea,
 a {
   font-family: inherit;
@@ -415,6 +416,94 @@ button:disabled {
     black calc(100% - var(--space-4)),
     transparent
   );
+}
+
+.composer-sections-bar--select {
+  gap: var(--space-2);
+}
+
+.composer-section-select-wrap {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+}
+
+.section-select {
+  width: 100%;
+  min-width: 0;
+  min-height: 32px;
+  padding: var(--space-xxs) calc(var(--space-3) + var(--space-4)) var(--space-xxs) var(--space-3);
+  border: var(--border-m) solid var(--line);
+  border-radius: var(--radius-pill);
+  background: var(--bg-surface);
+  font-size: var(--size-m);
+  line-height: var(--line-m);
+  letter-spacing: var(--letter-spacing-m);
+  color: var(--ink-secondary);
+  appearance: none;
+  -webkit-appearance: none;
+  cursor: pointer;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  overflow: hidden;
+  transition:
+    background-color var(--motion-duration) var(--motion-easing),
+    border-color var(--motion-duration) var(--motion-easing),
+    color var(--motion-duration) var(--motion-easing);
+}
+
+.section-select option {
+  background: var(--bg-surface);
+  color: var(--ink-primary);
+}
+
+.section-select[data-active='true'] {
+  border-color: var(--signal-orange);
+  background: var(--signal-orange);
+  color: var(--on-color-1);
+}
+
+.section-select:active {
+  background: var(--bg-well);
+}
+
+.section-select[data-active='true']:active {
+  background: var(--signal-orange-hover);
+}
+
+@media (hover: hover) {
+  .section-select:hover {
+    border-color: var(--line-strong);
+    color: var(--ink-primary);
+  }
+
+  .section-select[data-active='true']:hover {
+    border-color: var(--signal-orange-hover);
+    background: var(--signal-orange-hover);
+    color: var(--on-color-1);
+  }
+}
+
+.section-select-chevron {
+  position: absolute;
+  right: var(--space-3);
+  pointer-events: none;
+  color: var(--ink-muted);
+  transition: color var(--motion-duration) var(--motion-easing);
+}
+
+.section-select[data-active='true'] + .section-select-chevron {
+  color: var(--on-color-1);
+}
+
+@media (pointer: coarse) {
+  .section-select {
+    min-height: 36px;
+    font-size: max(16px, var(--size-l));
+    line-height: var(--line-l);
+  }
 }
 
 .composer-sections-action {

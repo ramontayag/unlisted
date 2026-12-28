@@ -716,4 +716,53 @@ describe('Unlisted App UI', () => {
       expect(regions.indexOf('Meat')).toBeLessThan(regions.indexOf('Produce'));
     });
   });
+
+  it('switches target section picker from pills to a dropdown when more than 4 sections exist', async () => {
+    render(<App />);
+    await waitFor(async () => {
+      expect(window.location.hash).toMatch(/^#[A-Za-z0-9_-]{43}$/);
+      expect(await getAllLists()).toHaveLength(1);
+    });
+
+    const composer = screen.getByPlaceholderText('Add an item…');
+    fireEvent.paste(composer, {
+      clipboardData: {
+        getData: (type: string) =>
+          type === 'text/plain'
+            ? 'Produce:\n- Apples\nMeat:\n- Chicken\nDairy:\n- Milk\nBakery:\n- Bread'
+            : '',
+      },
+    });
+
+    // At 4 sections, keep the pill strip
+    expect(await screen.findByRole('group', { name: 'Target section' })).toBeTruthy();
+    expect(screen.queryByRole('combobox', { name: 'Target section' })).toBeNull();
+
+    // Adding a 5th section via "+ Section" switches to the dropdown with it selected
+    fireEvent.click(screen.getByRole('button', { name: '+ Section' }));
+    const secInput = await screen.findByLabelText('Section name');
+    fireEvent.change(secInput, { target: { value: 'Frozen' } });
+    fireEvent.submit(secInput.closest('form')!);
+
+    const select = (await screen.findByRole('combobox', {
+      name: 'Target section',
+    })) as HTMLSelectElement;
+    expect(screen.queryByRole('group', { name: 'Target section' })).toBeNull();
+    expect(screen.getByRole('button', { name: '+ Section' })).toBeTruthy();
+    expect(select.options[0].textContent).toBe('No section');
+    expect(select.options[select.selectedIndex].textContent).toBe('Frozen');
+
+    // Change target via dropdown and add an item into Dairy
+    const dairyOption = Array.from(select.options).find((o) => o.textContent === 'Dairy')!;
+    fireEvent.change(select, { target: { value: dairyOption.value } });
+    fireEvent.change(screen.getByPlaceholderText('Add to Dairy…'), {
+      target: { value: 'Yogurt' },
+    });
+    fireEvent.submit(screen.getByPlaceholderText('Add to Dairy…').closest('form')!);
+    expect((await screen.findByRole('region', { name: 'Dairy' })).textContent).toContain('Yogurt');
+
+    // Clear target back to No section
+    fireEvent.change(select, { target: { value: '' } });
+    expect(screen.getByPlaceholderText('Add an item…')).toBeTruthy();
+  });
 });
