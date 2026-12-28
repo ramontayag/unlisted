@@ -10,6 +10,7 @@ import {
   DEFAULT_LIST_TITLE,
   ListDoc,
   type CommentItem,
+  type DeletedSectionSnapshot,
   type DeletedTasksSnapshot,
   type ListSnapshot,
   type SectionItem,
@@ -55,11 +56,15 @@ import { NostrRelayTransport } from '../sync/nostrTransport';
 import type { RelayStatus } from '../sync/types';
 import { createWebRtcTransport } from '../sync/webrtcTransport';
 
+export type UndoAction =
+  | { kind: 'tasks'; snapshot: DeletedTasksSnapshot }
+  | { kind: 'section'; snapshot: DeletedSectionSnapshot };
+
 export interface UndoEntry {
   id: string;
   listId: string;
   label: string;
-  snapshot: DeletedTasksSnapshot;
+  action: UndoAction;
 }
 
 interface ActiveSession {
@@ -408,7 +413,18 @@ export function useUnlistedApp() {
   }, []);
 
   const deleteSection = useCallback((id: string) => {
-    sessionRef.current?.listDoc.deleteSection(id);
+    const session = sessionRef.current;
+    if (!session) return;
+    const snap = session.listDoc.deleteSectionWithSnapshot(id);
+    if (snap) {
+      const entry: UndoEntry = {
+        id: crypto.randomUUID(),
+        listId: session.listId,
+        label: `Deleted section "${snap.section.title}"`,
+        action: { kind: 'section', snapshot: snap },
+      };
+      setUndoStack((prev) => [...prev.slice(-9), entry]);
+    }
   }, []);
 
   const setTaskSection = useCallback((taskId: string, sectionId: string | null) => {
@@ -441,7 +457,7 @@ export function useUnlistedApp() {
         id: crypto.randomUUID(),
         listId: session.listId,
         label: `Deleted "${snap.tasks[0].title}"`,
-        snapshot: snap,
+        action: { kind: 'tasks', snapshot: snap },
       };
       setUndoStack((prev) => [...prev.slice(-9), entry]);
     }
@@ -460,7 +476,7 @@ export function useUnlistedApp() {
           count === 1
             ? 'Cleared 1 completed item'
             : `Cleared ${count} completed items`,
-        snapshot: snap,
+        action: { kind: 'tasks', snapshot: snap },
       };
       setUndoStack((prev) => [...prev.slice(-9), entry]);
     }
@@ -470,7 +486,11 @@ export function useUnlistedApp() {
     const latest = undoStackRef.current[undoStackRef.current.length - 1];
     if (!latest) return;
     if (sessionRef.current?.listId === latest.listId) {
-      sessionRef.current.listDoc.restoreDeleted(latest.snapshot);
+      if (latest.action.kind === 'section') {
+        sessionRef.current.listDoc.restoreDeletedSection(latest.action.snapshot);
+      } else {
+        sessionRef.current.listDoc.restoreDeleted(latest.action.snapshot);
+      }
     }
     setUndoStack((prev) => prev.filter((item) => item.id !== latest.id));
   }, []);

@@ -549,6 +549,19 @@ describe('Unlisted App UI', () => {
       expect(activeRegion.textContent).toContain('Bacon');
       expect(activeRegion.textContent).toContain('Broccoli');
     });
+
+    // Undo restores Produce above Meat with Bacon and Broccoli re-attached
+    expect(await screen.findByText('Deleted section "Produce"')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Undo' }));
+    await waitFor(() => {
+      const produceRegion = screen.getByRole('region', { name: 'Produce' });
+      expect(produceRegion.textContent).toContain('Bacon');
+      expect(produceRegion.textContent).toContain('Broccoli');
+      const regions = screen
+        .getAllByRole('region')
+        .map((r) => r.getAttribute('aria-label'));
+      expect(regions.indexOf('Produce')).toBeLessThan(regions.indexOf('Meat'));
+    });
   });
 
   it('supports undoing single task deletes (with section and comments), LIFO deletes, and clear completed', async () => {
@@ -859,6 +872,24 @@ describe('Unlisted App UI', () => {
     });
 
     // Deleting the focused section falls back cleanly to All view
+    fireEvent.click(screen.getByLabelText('Manage section Produce'));
+    fireEvent.click(await screen.findByRole('button', { name: 'Delete' }));
+    await waitFor(() => {
+      expect(screen.getByRole('region', { name: 'Meat' })).toBeTruthy();
+      expect(screen.getByText('Soap')).toBeTruthy();
+      expect(screen.getByText('Spinach')).toBeTruthy();
+    });
+
+    // Undoing restores Produce (and returns to the focused section view)
+    expect(await screen.findByText('Deleted section "Produce"')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Undo' }));
+    await waitFor(() => {
+      expect(screen.getByRole('region', { name: 'Produce' })).toBeTruthy();
+      expect(screen.queryByRole('region', { name: 'Meat' })).toBeNull();
+      expect(screen.getByText('Spinach')).toBeTruthy();
+    });
+
+    // Delete Produce again so we can verify the No section view
     fireEvent.click(screen.getByLabelText('Manage section Produce'));
     fireEvent.click(await screen.findByRole('button', { name: 'Delete' }));
     await waitFor(() => {

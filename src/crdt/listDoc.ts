@@ -40,6 +40,11 @@ export interface DeletedTasksSnapshot {
   comments: CommentItem[];
 }
 
+export interface DeletedSectionSnapshot {
+  section: SectionItem;
+  taskIds: string[];
+}
+
 export const DEFAULT_LIST_TITLE = 'Untitled list';
 
 function readString(value: unknown, fallback: string): string {
@@ -205,6 +210,45 @@ export class ListDoc {
           taskMap.set('sectionId', null);
         }
       });
+    }, null);
+    return true;
+  }
+
+  deleteSectionWithSnapshot(id: string): DeletedSectionSnapshot | null {
+    if (!this.sections.has(id)) return null;
+    const section = this.getSections().find((s) => s.id === id);
+    if (!section) {
+      this.deleteSection(id);
+      return null;
+    }
+    const taskIds: string[] = [];
+    this.tasks.forEach((taskMap, taskId) => {
+      if (taskMap.get('sectionId') === id) {
+        taskIds.push(taskId);
+      }
+    });
+    this.deleteSection(id);
+    return { section, taskIds };
+  }
+
+  restoreDeletedSection(snapshot: DeletedSectionSnapshot): boolean {
+    const { section, taskIds } = snapshot;
+    this.doc.transact(() => {
+      if (!this.sections.has(section.id)) {
+        const sectionMap = new Y.Map<unknown>();
+        sectionMap.set('title', section.title);
+        sectionMap.set('order', section.order);
+        sectionMap.set('createdAt', section.createdAt);
+        this.sections.set(section.id, sectionMap);
+      }
+      for (const taskId of taskIds) {
+        const taskMap = this.tasks.get(taskId);
+        if (!taskMap) continue;
+        const currentSectionId = taskMap.get('sectionId');
+        if (currentSectionId === null || currentSectionId === undefined) {
+          taskMap.set('sectionId', section.id);
+        }
+      }
     }, null);
     return true;
   }

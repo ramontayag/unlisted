@@ -495,6 +495,57 @@ describe('ListDoc CRDT model', () => {
     expect(list.getCommentsForTask('t1')[0]?.body).toBe('Honeycrisp');
   });
 
+  it('captures section delete snapshots and restores section order and ungrouped task assignments atomically', () => {
+    const peerA = new ListDoc();
+    const peerB = new ListDoc();
+    const produce = peerA.addSection('Produce', 'sec-p')!;
+    const meat = peerA.addSection('Meat', 'sec-m')!;
+    const dairy = peerA.addSection('Dairy', 'sec-d')!;
+    peerA.addTask('Salmon', 't1', { sectionId: meat.id });
+    peerA.addTask('Bacon', 't2', { sectionId: meat.id, completed: true });
+    peerA.addTask('Turkey', 't3', { sectionId: meat.id });
+    peerA.addTask('Milk', 't4', { sectionId: dairy.id });
+
+    const origins: unknown[] = [];
+    peerA.doc.on('update', (_u, origin) => origins.push(origin));
+
+    const snap = peerA.deleteSectionWithSnapshot(meat.id);
+    expect(snap).not.toBeNull();
+    expect(snap?.section).toEqual(meat);
+    expect(snap?.taskIds.sort()).toEqual(['t1', 't2', 't3']);
+    expect(peerA.getSections().map((s) => s.id)).toEqual([produce.id, dairy.id]);
+    expect(peerA.getTasks().find((t) => t.id === 't1')?.sectionId).toBeNull();
+    expect(peerA.getTasks().find((t) => t.id === 't2')?.sectionId).toBeNull();
+    expect(peerA.deleteSectionWithSnapshot('missing')).toBeNull();
+
+    // Move one task into Dairy and delete another before undoing
+    peerA.setTaskSection('t3', dairy.id);
+    peerA.deleteTask('t2');
+
+    const originsBeforeRestore = origins.length;
+    expect(peerA.restoreDeletedSection(snap!)).toBe(true);
+    expect(origins.slice(originsBeforeRestore)).toEqual([null]);
+
+    // Section order is preserved; only still-ungrouped tasks are re-attached
+    expect(peerA.getSections().map((s) => s.id)).toEqual([
+      produce.id,
+      meat.id,
+      dairy.id,
+    ]);
+    expect(peerA.getTasks().find((t) => t.id === 't1')?.sectionId).toBe(meat.id);
+    expect(peerA.getTasks().find((t) => t.id === 't3')?.sectionId).toBe(dairy.id);
+    expect(peerA.getTasks().find((t) => t.id === 't2')).toBeUndefined();
+
+    // Syncs cleanly to peer
+    Y.applyUpdate(peerB.doc, Y.encodeStateAsUpdate(peerA.doc), 'webrtc');
+    expect(peerB.getSections().map((s) => s.id)).toEqual([
+      produce.id,
+      meat.id,
+      dairy.id,
+    ]);
+    expect(peerB.getTasks().find((t) => t.id === 't1')?.sectionId).toBe(meat.id);
+  });
+
   it('reorders active tasks within and across sections using fractional order and rebalances tight gaps', () => {
     const list = new ListDoc();
     const produce = list.addSection('Produce', 'sec-p')!;
