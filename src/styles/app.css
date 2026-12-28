@@ -615,7 +615,7 @@ button:disabled {
   gap: var(--space-2);
 }
 
-.composer-section-select-wrap {
+.section-select-wrap {
   position: relative;
   flex: 1;
   min-width: 0;

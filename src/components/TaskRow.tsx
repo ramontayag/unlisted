@@ -1,5 +1,6 @@
-import { useEffect, useRef, useState, type PointerEvent } from 'react';
+import { useEffect, useRef, useState, type FocusEvent, type PointerEvent } from 'react';
 import type { SectionItem, TaskItem } from '../crdt/listDoc';
+import { SECTION_DROPDOWN_THRESHOLD } from './TaskComposer';
 
 export interface TaskRowProps {
   task: TaskItem;
@@ -67,6 +68,17 @@ export function TaskRow({
     suppressBlurRef.current = true;
   };
 
+  const handleFieldBlur = (e: FocusEvent<HTMLInputElement | HTMLSelectElement>) => {
+    if (
+      suppressBlurRef.current ||
+      rowRef.current?.contains(e.relatedTarget as Node | null)
+    ) {
+      suppressBlurRef.current = false;
+      return;
+    }
+    commit();
+  };
+
   const handleAssignSection = (sectionId: string | null) => {
     suppressBlurRef.current = false;
     const trimmed = draft.trim();
@@ -76,6 +88,8 @@ export function TaskRow({
     onSetSection(task.id, sectionId);
     setEditing(false);
   };
+
+  const useSectionDropdown = sections.length > SECTION_DROPDOWN_THRESHOLD;
 
   const rowClassName = [
     'task-row',
@@ -154,16 +168,7 @@ export function TaskRow({
             aria-label={`Edit "${task.title}"`}
             value={draft}
             onChange={(e) => setDraft(e.target.value)}
-            onBlur={(e) => {
-              if (
-                suppressBlurRef.current ||
-                rowRef.current?.contains(e.relatedTarget as Node | null)
-              ) {
-                suppressBlurRef.current = false;
-                return;
-              }
-              commit();
-            }}
+            onBlur={handleFieldBlur}
             onKeyDown={(e) => {
               if (e.key === 'Enter') {
                 commit();
@@ -173,31 +178,77 @@ export function TaskRow({
               }
             }}
           />
-          {sections.length > 0 && (
-            <div className="task-section-chips" role="group" aria-label={`Section for "${task.title}"`}>
-              <button
-                type="button"
-                className={`section-pill${task.sectionId === null ? ' section-pill--active' : ''}`}
-                aria-pressed={task.sectionId === null}
-                onPointerDown={guardPointerDown}
-                onClick={() => handleAssignSection(null)}
-              >
-                None
-              </button>
-              {sections.map((section) => (
-                <button
-                  key={section.id}
-                  type="button"
-                  className={`section-pill${task.sectionId === section.id ? ' section-pill--active' : ''}`}
-                  aria-pressed={task.sectionId === section.id}
-                  onPointerDown={guardPointerDown}
-                  onClick={() => handleAssignSection(section.id)}
+          {sections.length > 0 &&
+            (useSectionDropdown ? (
+              <div className="section-select-wrap">
+                <label htmlFor={`task-section-${task.id}`} className="sr-only">
+                  {`Section for "${task.title}"`}
+                </label>
+                <select
+                  id={`task-section-${task.id}`}
+                  className="section-select"
+                  value={task.sectionId ?? ''}
+                  onPointerDown={() => {
+                    suppressBlurRef.current = true;
+                  }}
+                  onBlur={handleFieldBlur}
+                  onChange={(e) => handleAssignSection(e.target.value || null)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Escape') {
+                      setDraft(task.title);
+                      setEditing(false);
+                    }
+                  }}
                 >
-                  {section.title}
+                  <option value="">No section</option>
+                  {sections.map((section) => (
+                    <option key={section.id} value={section.id}>
+                      {section.title}
+                    </option>
+                  ))}
+                </select>
+                <svg
+                  className="section-select-chevron"
+                  width="12"
+                  height="12"
+                  viewBox="0 0 12 12"
+                  fill="none"
+                  aria-hidden="true"
+                >
+                  <path
+                    d="M3 4.5 6 7.5 9 4.5"
+                    stroke="currentColor"
+                    strokeWidth="1.5"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  />
+                </svg>
+              </div>
+            ) : (
+              <div className="task-section-chips" role="group" aria-label={`Section for "${task.title}"`}>
+                <button
+                  type="button"
+                  className={`section-pill${task.sectionId === null ? ' section-pill--active' : ''}`}
+                  aria-pressed={task.sectionId === null}
+                  onPointerDown={guardPointerDown}
+                  onClick={() => handleAssignSection(null)}
+                >
+                  No section
                 </button>
-              ))}
-            </div>
-          )}
+                {sections.map((section) => (
+                  <button
+                    key={section.id}
+                    type="button"
+                    className={`section-pill${task.sectionId === section.id ? ' section-pill--active' : ''}`}
+                    aria-pressed={task.sectionId === section.id}
+                    onPointerDown={guardPointerDown}
+                    onClick={() => handleAssignSection(section.id)}
+                  >
+                    {section.title}
+                  </button>
+                ))}
+              </div>
+            ))}
           <div className="task-edit-actions">
             <button
               type="button"

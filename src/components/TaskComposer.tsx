@@ -122,7 +122,7 @@ export function TaskComposer({
           className={`composer-sections-bar${useDropdown ? ' composer-sections-bar--select' : ''}`}
         >
           {useDropdown ? (
-            <div className="composer-section-select-wrap">
+            <div className="section-select-wrap">
               <label htmlFor="composer-target-section" className="sr-only">
                 Target section
               </label>

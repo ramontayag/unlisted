@@ -776,6 +776,29 @@ describe('Unlisted App UI', () => {
     // Clear target back to No section
     fireEvent.change(select, { target: { value: '' } });
     expect(screen.getByPlaceholderText('Add an item…')).toBeTruthy();
+
+    // Task inline editor also switches to a neutral dropdown past 4 sections
+    fireEvent.click(screen.getByText('Yogurt'));
+    const taskSelect = (await screen.findByRole('combobox', {
+      name: 'Section for "Yogurt"',
+    })) as HTMLSelectElement;
+    expect(screen.queryByRole('group', { name: 'Section for "Yogurt"' })).toBeNull();
+    expect(taskSelect.getAttribute('data-active')).toBeNull();
+    expect(taskSelect.options[0].textContent).toBe('No section');
+
+    // Simulating pointerdown + input blur before choosing keeps editing open
+    const editInput = screen.getByLabelText('Edit "Yogurt"');
+    fireEvent.pointerDown(taskSelect);
+    fireEvent.blur(editInput, { relatedTarget: null });
+    expect(screen.getByRole('combobox', { name: 'Section for "Yogurt"' })).toBeTruthy();
+
+    // Reassign Yogurt from Dairy -> Bakery via dropdown
+    const bakeryOption = Array.from(taskSelect.options).find((o) => o.textContent === 'Bakery')!;
+    fireEvent.change(taskSelect, { target: { value: bakeryOption.value } });
+    await waitFor(() => {
+      expect(screen.getByRole('region', { name: 'Bakery' }).textContent).toContain('Yogurt');
+      expect(screen.queryByRole('combobox', { name: 'Section for "Yogurt"' })).toBeNull();
+    });
   });
 
   it('filters sections via sidebar and mobile drawer, scopes completed clearing, and falls back to All on delete', async () => {
