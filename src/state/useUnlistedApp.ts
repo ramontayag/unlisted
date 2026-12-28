@@ -447,10 +447,10 @@ export function useUnlistedApp() {
     }
   }, []);
 
-  const clearCompleted = useCallback(() => {
+  const clearCompleted = useCallback((sectionId?: string | null) => {
     const session = sessionRef.current;
     if (!session) return;
-    const snap = session.listDoc.clearCompletedWithSnapshot();
+    const snap = session.listDoc.clearCompletedWithSnapshot(sectionId);
     if (snap && snap.tasks.length > 0) {
       const count = snap.tasks.length;
       const entry: UndoEntry = {

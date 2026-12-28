@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import 'fake-indexeddb/auto';
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { App } from '../../App';
 import { deleteListEntry, getAllLists } from '../../storage/listIndex';
@@ -427,7 +427,8 @@ describe('Unlisted App UI', () => {
       expect(await getAllLists()).toHaveLength(1);
     });
 
-    // Create first section via quiet "+ Add section" action
+    // Create first section via quiet "+ Add section" action (away from composer)
+    expect(screen.queryByRole('navigation', { name: 'Sections' })).toBeNull();
     fireEvent.click(await screen.findByRole('button', { name: '+ Add section' }));
     const secInput = await screen.findByLabelText('Section name');
     fireEvent.change(secInput, { target: { value: 'Meat' } });
@@ -435,10 +436,12 @@ describe('Unlisted App UI', () => {
 
     expect(await screen.findByRole('region', { name: 'Meat' })).toBeTruthy();
 
-    // Target "Meat" from composer pill strip; "+ Section" stays pinned outside it
+    // "+ Section" is no longer in the composer; it now lives in the Sections sidebar
+    expect(screen.queryByRole('button', { name: '+ Section' })).toBeNull();
+    const sectionsNav = screen.getByRole('navigation', { name: 'Sections' });
+
+    // Target "Meat" from composer pill strip while on All view
     const targetGroup = screen.getByRole('group', { name: 'Target section' });
-    const addSectionBtn = screen.getByRole('button', { name: '+ Section' });
-    expect(targetGroup.contains(addSectionBtn)).toBe(false);
     fireEvent.click(targetGroup.querySelector('button')!);
     const composer = screen.getByPlaceholderText('Add to Meat…');
     fireEvent.change(composer, { target: { value: 'Chicken thighs' } });
@@ -447,17 +450,21 @@ describe('Unlisted App UI', () => {
     const meatRegion = await screen.findByRole('region', { name: 'Meat' });
     expect(meatRegion.textContent).toContain('Chicken thighs');
 
-    // Create a second section via the pinned "+ Section" button and verify it selects it
-    fireEvent.click(addSectionBtn);
-    const secondSecInput = await screen.findByLabelText('Section name');
+    // Create a second section via the Sections sidebar and verify it focuses it & targets composer
+    fireEvent.click(within(sectionsNav).getByRole('button', { name: '+ Add section' }));
+    const secondSecInput = await within(sectionsNav).findByLabelText('Section name');
     fireEvent.change(secondSecInput, { target: { value: 'Bakery' } });
     fireEvent.submit(secondSecInput.closest('form')!);
     expect(await screen.findByRole('region', { name: 'Bakery' })).toBeTruthy();
     expect(screen.getByPlaceholderText('Add to Bakery…')).toBeTruthy();
+    // Focused section view hides duplicate composer target picker
+    expect(screen.queryByRole('group', { name: 'Target section' })).toBeNull();
 
     // Inline prefix auto-creates "Produce"
     fireEvent.change(composer, { target: { value: 'Produce: Spinach' } });
     fireEvent.submit(composer.closest('form')!);
+    // Switch back to All to verify Produce alongside Meat and Bakery
+    fireEvent.click(within(sectionsNav).getByRole('button', { name: /All/ }));
     const produceRegion = await screen.findByRole('region', { name: 'Produce' });
     expect(produceRegion.textContent).toContain('Spinach');
 
@@ -738,19 +745,24 @@ describe('Unlisted App UI', () => {
     expect(await screen.findByRole('group', { name: 'Target section' })).toBeTruthy();
     expect(screen.queryByRole('combobox', { name: 'Target section' })).toBeNull();
 
-    // Adding a 5th section via "+ Section" switches to the dropdown with it selected
-    fireEvent.click(screen.getByRole('button', { name: '+ Section' }));
-    const secInput = await screen.findByLabelText('Section name');
+    // Adding a 5th section via the Sections sidebar focuses it; switching back to All shows the dropdown
+    const sectionsNav = screen.getByRole('navigation', { name: 'Sections' });
+    fireEvent.click(within(sectionsNav).getByRole('button', { name: '+ Add section' }));
+    const secInput = await within(sectionsNav).findByLabelText('Section name');
     fireEvent.change(secInput, { target: { value: 'Frozen' } });
     fireEvent.submit(secInput.closest('form')!);
+
+    expect(await screen.findByPlaceholderText('Add to Frozen…')).toBeTruthy();
+    expect(screen.queryByRole('combobox', { name: 'Target section' })).toBeNull();
+
+    fireEvent.click(within(sectionsNav).getByRole('button', { name: /All/ }));
 
     const select = (await screen.findByRole('combobox', {
       name: 'Target section',
     })) as HTMLSelectElement;
     expect(screen.queryByRole('group', { name: 'Target section' })).toBeNull();
-    expect(screen.getByRole('button', { name: '+ Section' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: '+ Section' })).toBeNull();
     expect(select.options[0].textContent).toBe('No section');
-    expect(select.options[select.selectedIndex].textContent).toBe('Frozen');
 
     // Change target via dropdown and add an item into Dairy
     const dairyOption = Array.from(select.options).find((o) => o.textContent === 'Dairy')!;
@@ -764,5 +776,78 @@ describe('Unlisted App UI', () => {
     // Clear target back to No section
     fireEvent.change(select, { target: { value: '' } });
     expect(screen.getByPlaceholderText('Add an item…')).toBeTruthy();
+  });
+
+  it('filters sections via sidebar and mobile drawer, scopes completed clearing, and falls back to All on delete', async () => {
+    render(<App />);
+    await waitFor(async () => {
+      expect(window.location.hash).toMatch(/^#[A-Za-z0-9_-]{43}$/);
+      expect(await getAllLists()).toHaveLength(1);
+    });
+
+    // Add one ungrouped item plus two sections
+    const composer = screen.getByPlaceholderText('Add an item…');
+    fireEvent.change(composer, { target: { value: 'Soap' } });
+    fireEvent.submit(composer.closest('form')!);
+    fireEvent.paste(composer, {
+      clipboardData: {
+        getData: (type: string) =>
+          type === 'text/plain'
+            ? 'Meat:\n- Ribeye\n- Bacon\nProduce:\n- Spinach'
+            : '',
+      },
+    });
+    expect(await screen.findByText('Ribeye')).toBeTruthy();
+    expect(screen.getByText('Spinach')).toBeTruthy();
+
+    // Complete one item in Meat and one in Produce
+    fireEvent.click(screen.getByLabelText('Complete "Bacon"'));
+    fireEvent.click(screen.getByLabelText('Complete "Spinach"'));
+    expect(await screen.findByText('Completed (2)')).toBeTruthy();
+
+    // Filter to Meat via sidebar rail
+    const sectionsNav = screen.getByRole('navigation', { name: 'Sections' });
+    expect(within(sectionsNav).getByRole('button', { name: /No section/ })).toBeTruthy();
+    fireEvent.click(within(sectionsNav).getByRole('button', { name: /Meat/ }));
+
+    expect(screen.getByRole('region', { name: 'Meat' })).toBeTruthy();
+    expect(screen.queryByRole('region', { name: 'Produce' })).toBeNull();
+    expect(screen.queryByText('Soap')).toBeNull();
+    expect(screen.getByText('Completed (1)')).toBeTruthy();
+    expect(screen.getByText('Bacon')).toBeTruthy();
+    expect(screen.queryByText('Spinach')).toBeNull();
+    expect(screen.getByPlaceholderText('Add to Meat…')).toBeTruthy();
+    expect(screen.queryByRole('group', { name: 'Target section' })).toBeNull();
+
+    // Clearing completed in Meat only clears Bacon, leaving Spinach in Produce
+    fireEvent.click(screen.getByRole('button', { name: 'Clear completed' }));
+    expect(await screen.findByText('Cleared 1 completed item')).toBeTruthy();
+
+    // Switch to Produce via the mobile drawer trigger and confirm Spinach is still completed
+    fireEvent.click(screen.getByRole('button', { name: /Sections: Meat\. Switch section\./i }));
+    const drawer = await screen.findByRole('dialog', { name: 'Sections' });
+    fireEvent.click(within(drawer).getByRole('button', { name: /Produce/ }));
+
+    await waitFor(() => {
+      expect(screen.queryByRole('dialog', { name: 'Sections' })).toBeNull();
+      expect(screen.getByRole('region', { name: 'Produce' })).toBeTruthy();
+      expect(screen.getByText('Spinach')).toBeTruthy();
+      expect(screen.getByText('Completed (1)')).toBeTruthy();
+    });
+
+    // Deleting the focused section falls back cleanly to All view
+    fireEvent.click(screen.getByLabelText('Manage section Produce'));
+    fireEvent.click(await screen.findByRole('button', { name: 'Delete' }));
+    await waitFor(() => {
+      expect(screen.getByRole('region', { name: 'Meat' })).toBeTruthy();
+      expect(screen.getByText('Soap')).toBeTruthy();
+      expect(screen.getByText('Spinach')).toBeTruthy();
+    });
+
+    // No section view shows ungrouped items (Soap and Spinach)
+    fireEvent.click(within(sectionsNav).getByRole('button', { name: /No section/ }));
+    expect(screen.queryByRole('region', { name: 'Meat' })).toBeNull();
+    expect(screen.getByText('Soap')).toBeTruthy();
+    expect(screen.getByText('Spinach')).toBeTruthy();
   });
 });

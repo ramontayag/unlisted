@@ -9,6 +9,7 @@ import {
 } from 'react';
 import type { CommentItem, SectionItem, TaskItem } from '../crdt/listDoc';
 import { TaskRow } from './TaskRow';
+import { UNGROUPED_SECTION_FILTER, type SectionFilter } from './SectionsNav';
 
 type DragState =
   | {
@@ -118,6 +119,7 @@ export interface TaskListProps {
   sections: SectionItem[];
   tasks: TaskItem[];
   comments: CommentItem[];
+  selectedView?: SectionFilter;
   collapsedSectionIds: ReadonlySet<string>;
   scrollContainerRef?: RefObject<HTMLElement | null>;
   onToggleSectionCollapse: (sectionId: string) => void;
@@ -132,7 +134,7 @@ export interface TaskListProps {
   ) => void;
   onDelete: (id: string) => void;
   onOpenComments: (id: string) => void;
-  onClearCompleted: () => void;
+  onClearCompleted: (sectionId?: string | null) => void;
   onAddSection: (title: string) => void;
   onRenameSection: (id: string, title: string) => void;
   onMoveSection: (id: string, direction: 'up' | 'down') => void;
@@ -145,6 +147,7 @@ export function TaskList({
   sections,
   tasks,
   comments,
+  selectedView = 'all',
   collapsedSectionIds,
   scrollContainerRef,
   onToggleSectionCollapse,
@@ -431,9 +434,33 @@ export function TaskList({
     commentCounts.set(comment.taskId, (commentCounts.get(comment.taskId) ?? 0) + 1);
   }
 
+  const isUngroupedView = selectedView === UNGROUPED_SECTION_FILTER;
+  const focusedSection =
+    selectedView !== 'all' && !isUngroupedView
+      ? (sections.find((s) => s.id === selectedView) ?? null)
+      : null;
+  const isFiltered = isUngroupedView || focusedSection !== null;
+  const visibleSections = isFiltered
+    ? focusedSection
+      ? [focusedSection]
+      : []
+    : sections;
+
   const active = tasks.filter((t) => !t.completed);
-  const completed = tasks.filter((t) => t.completed);
+  const completed = tasks.filter((t) => {
+    if (!t.completed) return false;
+    if (!isFiltered) return true;
+    if (isUngroupedView) return !t.sectionId;
+    return focusedSection ? t.sectionId === focusedSection.id : true;
+  });
+  const clearCompletedTarget = isUngroupedView
+    ? null
+    : focusedSection
+      ? focusedSection.id
+      : undefined;
   const ungroupedActive = active.filter((t) => !t.sectionId);
+  const visibleUngroupedActive =
+    !isFiltered || isUngroupedView ? ungroupedActive : [];
   const activeBySection = new Map<string, TaskItem[]>();
   for (const section of sections) {
     activeBySection.set(section.id, []);
@@ -444,8 +471,14 @@ export function TaskList({
     }
   }
 
-  const canDragTask = active.length > 1 || sections.length > 0;
-  const canDragSection = sections.length > 1;
+  const canDragTask = isFiltered
+    ? (isUngroupedView
+        ? visibleUngroupedActive.length > 1
+        : focusedSection
+          ? (activeBySection.get(focusedSection.id)?.length ?? 0) > 1
+          : false)
+    : active.length > 1 || sections.length > 0;
+  const canDragSection = !isFiltered && sections.length > 1;
 
   const handleTaskKeyboardMove = (taskId: string, direction: 'up' | 'down') => {
     const task = active.find((t) => t.id === taskId);
@@ -590,9 +623,10 @@ export function TaskList({
   }
 
   const showUngroupedDropZone =
+    !isFiltered &&
     dragVisual?.kind === 'task' &&
     dragVisual.sourceSectionId !== null &&
-    ungroupedActive.length === 0;
+    visibleUngroupedActive.length === 0;
 
   return (
     <div className="task-list-root" ref={rootRef}>
@@ -605,23 +639,39 @@ export function TaskList({
         </div>
       )}
 
-      {ungroupedActive.length > 0 && (
+      {visibleUngroupedActive.length > 0 && (
         <section
-          className={`task-section${dragVisual?.kind === 'task' && dragVisual.dropSectionId === null && ungroupedActive.every((t) => t.id === dragVisual.id) ? ' task-section--drop-inside' : ''}`}
+          className={`task-section${dragVisual?.kind === 'task' && dragVisual.dropSectionId === null && visibleUngroupedActive.every((t) => t.id === dragVisual.id) ? ' task-section--drop-inside' : ''}`}
           aria-label="Active items"
           data-drop-section=""
         >
+          {isUngroupedView && (
+            <div className="section-header">
+              <span className="section-label">
+                No section ({visibleUngroupedActive.length})
+              </span>
+            </div>
+          )}
           <ul className="task-list">
-            {ungroupedActive.map((task) =>
-              renderTaskRow(task, ungroupedActive, null),
+            {visibleUngroupedActive.map((task) =>
+              renderTaskRow(task, visibleUngroupedActive, null),
             )}
           </ul>
         </section>
       )}
 
-      {sections.map((section, index) => {
+      {isUngroupedView && visibleUngroupedActive.length === 0 && completed.length === 0 && (
+        <section className="task-section" aria-label="No section">
+          <div className="section-header">
+            <span className="section-label">No section (0)</span>
+          </div>
+          <p className="section-empty">No items yet.</p>
+        </section>
+      )}
+
+      {visibleSections.map((section, index) => {
         const sectionTasks = activeBySection.get(section.id) ?? [];
-        const isCollapsed = collapsedSectionIds.has(section.id);
+        const isCollapsed = isFiltered ? false : collapsedSectionIds.has(section.id);
         const isRenaming = renamingSectionId === section.id;
         const isManaging = managingSectionId === section.id;
         const isDraggingSection =
@@ -720,44 +770,52 @@ export function TaskList({
                       </button>
                     )}
 
-                    <button
-                      type="button"
-                      className="section-toggle"
-                      aria-expanded={!isCollapsed}
-                      onClick={() => onToggleSectionCollapse(section.id)}
-                    >
-                      <svg
-                        className={`section-chevron${isCollapsed ? ' section-chevron--collapsed' : ''}`}
-                        width="12"
-                        height="12"
-                        viewBox="0 0 12 12"
-                        fill="none"
-                        aria-hidden="true"
-                      >
-                        <path
-                          d="M3 4.5 6 7.5 9 4.5"
-                          stroke="currentColor"
-                          strokeWidth="1.5"
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                        />
-                      </svg>
+                    {isFiltered ? (
                       <span className="section-label">
                         {section.title} ({sectionTasks.length})
                       </span>
-                    </button>
+                    ) : (
+                      <button
+                        type="button"
+                        className="section-toggle"
+                        aria-expanded={!isCollapsed}
+                        onClick={() => onToggleSectionCollapse(section.id)}
+                      >
+                        <svg
+                          className={`section-chevron${isCollapsed ? ' section-chevron--collapsed' : ''}`}
+                          width="12"
+                          height="12"
+                          viewBox="0 0 12 12"
+                          fill="none"
+                          aria-hidden="true"
+                        >
+                          <path
+                            d="M3 4.5 6 7.5 9 4.5"
+                            stroke="currentColor"
+                            strokeWidth="1.5"
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                          />
+                        </svg>
+                        <span className="section-label">
+                          {section.title} ({sectionTasks.length})
+                        </span>
+                      </button>
+                    )}
                   </div>
 
                   <div className="section-actions">
-                    <button
-                      type="button"
-                      className="section-action-btn"
-                      onClick={() => onSelectSectionForComposer(section.id)}
-                      aria-label={`Add item to ${section.title}`}
-                      title={`Add to ${section.title}`}
-                    >
-                      +
-                    </button>
+                    {!isFiltered && (
+                      <button
+                        type="button"
+                        className="section-action-btn"
+                        onClick={() => onSelectSectionForComposer(section.id)}
+                        aria-label={`Add item to ${section.title}`}
+                        title={`Add to ${section.title}`}
+                      >
+                        +
+                      </button>
+                    )}
                     <button
                       type="button"
                       className="section-action-btn"
@@ -788,22 +846,26 @@ export function TaskList({
                 >
                   Rename
                 </button>
-                <button
-                  type="button"
-                  className="text-action"
-                  disabled={index === 0}
-                  onClick={() => onMoveSection(section.id, 'up')}
-                >
-                  Move up
-                </button>
-                <button
-                  type="button"
-                  className="text-action"
-                  disabled={index === sections.length - 1}
-                  onClick={() => onMoveSection(section.id, 'down')}
-                >
-                  Move down
-                </button>
+                {!isFiltered && (
+                  <>
+                    <button
+                      type="button"
+                      className="text-action"
+                      disabled={index === 0}
+                      onClick={() => onMoveSection(section.id, 'up')}
+                    >
+                      Move up
+                    </button>
+                    <button
+                      type="button"
+                      className="text-action"
+                      disabled={index === sections.length - 1}
+                      onClick={() => onMoveSection(section.id, 'down')}
+                    >
+                      Move down
+                    </button>
+                  </>
+                )}
                 <button
                   type="button"
                   className="text-action text-action--danger"
@@ -839,7 +901,11 @@ export function TaskList({
         <section className="task-section" aria-label="Completed items">
           <div className="section-header">
             <span className="section-label">Completed ({completed.length})</span>
-            <button type="button" className="text-action" onClick={onClearCompleted}>
+            <button
+              type="button"
+              className="text-action"
+              onClick={() => onClearCompleted(clearCompletedTarget)}
+            >
               Clear completed
             </button>
           </div>

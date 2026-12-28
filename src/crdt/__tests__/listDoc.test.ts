@@ -620,4 +620,38 @@ describe('ListDoc CRDT model', () => {
       expect(d.getTasks()[0]?.title).toBe('Two (edited)');
     }
   });
+
+  it('scopes clearCompleted and clearCompletedWithSnapshot to a specific section or ungrouped', () => {
+    const list = new ListDoc();
+    const produce = list.addSection('Produce', 'sec-p')!;
+    const meat = list.addSection('Meat', 'sec-m')!;
+
+    list.addTask('Apples', 't-a', { sectionId: produce.id });
+    list.addTask('Spinach', 't-s', { sectionId: produce.id });
+    list.addTask('Chicken', 't-c', { sectionId: meat.id });
+    list.addTask('Soap', 't-soap', { sectionId: null });
+    list.addComment('t-a', 'Honeycrisp', { author: 'Ada', deviceId: 'd1' });
+
+    list.toggleTask('t-a');
+    list.toggleTask('t-c');
+    list.toggleTask('t-soap');
+
+    // Clear only Produce's completed items
+    const produceSnap = list.clearCompletedWithSnapshot(produce.id);
+    expect(produceSnap?.tasks.map((t) => t.id)).toEqual(['t-a']);
+    expect(produceSnap?.comments.map((c) => c.body)).toEqual(['Honeycrisp']);
+    expect(list.getTasks().map((t) => t.id).sort()).toEqual(['t-c', 't-s', 't-soap']);
+
+    // Clear only ungrouped completed items
+    expect(list.clearCompleted(null)).toBe(1);
+    expect(list.getTasks().map((t) => t.id).sort()).toEqual(['t-c', 't-s']);
+
+    // Restore Produce's completed item + comment
+    expect(list.restoreDeleted(produceSnap!)).toBe(1);
+    expect(list.getCommentsForTask('t-a').map((c) => c.body)).toEqual(['Honeycrisp']);
+
+    // Undefined clears all completed items across sections
+    expect(list.clearCompleted()).toBe(2);
+    expect(list.getTasks().map((t) => t.id)).toEqual(['t-s']);
+  });
 });

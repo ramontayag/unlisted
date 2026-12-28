@@ -497,12 +497,19 @@ export class ListDoc {
     return { tasks: [task], comments };
   }
 
-  clearCompleted(): number {
+  clearCompleted(sectionId?: string | null): number {
     const toRemove: string[] = [];
     this.tasks.forEach((taskMap, id) => {
-      if (readBoolean(taskMap.get('completed'), false)) {
-        toRemove.push(id);
+      if (!readBoolean(taskMap.get('completed'), false)) return;
+      if (sectionId !== undefined) {
+        const rawSectionId = taskMap.get('sectionId');
+        const resolvedSectionId =
+          typeof rawSectionId === 'string' && this.sections.has(rawSectionId)
+            ? rawSectionId
+            : null;
+        if (resolvedSectionId !== sectionId) return;
       }
+      toRemove.push(id);
     });
     if (toRemove.length === 0) return 0;
 
@@ -516,12 +523,15 @@ export class ListDoc {
     return toRemove.length;
   }
 
-  clearCompletedWithSnapshot(): DeletedTasksSnapshot | null {
-    const completedTasks = this.getTasks().filter((t) => t.completed);
+  clearCompletedWithSnapshot(sectionId?: string | null): DeletedTasksSnapshot | null {
+    const completedTasks = this.getTasks().filter((t) => {
+      if (!t.completed) return false;
+      return sectionId === undefined ? true : t.sectionId === sectionId;
+    });
     if (completedTasks.length === 0) return null;
     const removedIds = new Set(completedTasks.map((t) => t.id));
     const removedComments = this.getComments().filter((c) => removedIds.has(c.taskId));
-    this.clearCompleted();
+    this.clearCompleted(sectionId);
     return { tasks: completedTasks, comments: removedComments };
   }
 

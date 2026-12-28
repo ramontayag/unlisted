@@ -3,6 +3,12 @@ import EditorRoot from '../graphical/editor-root';
 import { isEditorInteraction } from '../graphical/interaction-boundary';
 import { Header } from './components/Header';
 import { ListsDrawer } from './components/ListsDrawer';
+import {
+  SectionsDrawer,
+  SectionsNav,
+  UNGROUPED_SECTION_FILTER,
+  type SectionFilter,
+} from './components/SectionsNav';
 import { ShareDrawer } from './components/ShareDrawer';
 import { SyncDrawer } from './components/SyncDrawer';
 import { TaskCommentsDrawer } from './components/TaskCommentsDrawer';
@@ -13,11 +19,12 @@ import { parsePastedTasks, type ParsedTaskInput } from './crdt/parseTaskList';
 import { useUnlistedApp } from './state/useUnlistedApp';
 import { useVisualViewport } from './state/useVisualViewport';
 
-type OpenDrawer = 'none' | 'lists' | 'share' | 'sync';
+type OpenDrawer = 'none' | 'lists' | 'sections' | 'share' | 'sync';
 
 function routeForState(drawer: OpenDrawer, hasCommentsOpen: boolean): string {
   if (hasCommentsOpen) return '/comments';
   if (drawer === 'lists') return '/lists';
+  if (drawer === 'sections') return '/sections';
   if (drawer === 'share') return '/share';
   if (drawer === 'sync') return '/sync';
   return '/';
@@ -30,18 +37,79 @@ export function App() {
   const composerInputRef = useRef<HTMLInputElement | null>(null);
   const [openDrawer, setOpenDrawer] = useState<OpenDrawer>('none');
   const [activeCommentTaskId, setActiveCommentTaskId] = useState<string | null>(null);
-  const [activeSectionId, setActiveSectionId] = useState<string | null>(null);
+  const [allViewComposerSectionId, setAllViewComposerSectionId] = useState<string | null>(null);
+  const [selectedViewByList, setSelectedViewByList] = useState<Record<string, SectionFilter>>({});
   const [collapsedByList, setCollapsedByList] = useState<Record<string, string[]>>({});
 
   useEffect(() => {
-    setActiveSectionId(null);
+    setAllViewComposerSectionId(null);
   }, [app.activeListId]);
 
   useEffect(() => {
-    if (activeSectionId && !app.sections.some((s) => s.id === activeSectionId)) {
-      setActiveSectionId(null);
+    if (
+      allViewComposerSectionId &&
+      !app.sections.some((s) => s.id === allViewComposerSectionId)
+    ) {
+      setAllViewComposerSectionId(null);
     }
-  }, [activeSectionId, app.sections]);
+  }, [allViewComposerSectionId, app.sections]);
+
+  const hasSections = app.sections.length > 0;
+  const hasUngroupedTasks = useMemo(
+    () => app.tasks.some((t) => !t.sectionId),
+    [app.tasks],
+  );
+
+  const rawSelectedView: SectionFilter = app.activeListId
+    ? (selectedViewByList[app.activeListId] ?? 'all')
+    : 'all';
+
+  const selectedView: SectionFilter = useMemo(() => {
+    if (!hasSections || rawSelectedView === 'all') return 'all';
+    if (rawSelectedView === UNGROUPED_SECTION_FILTER) {
+      return hasUngroupedTasks ? UNGROUPED_SECTION_FILTER : 'all';
+    }
+    return app.sections.some((s) => s.id === rawSelectedView) ? rawSelectedView : 'all';
+  }, [hasSections, hasUngroupedTasks, rawSelectedView, app.sections]);
+
+  const setSelectedView = useCallback(
+    (nextView: SectionFilter) => {
+      if (!app.activeListId) return;
+      const listId = app.activeListId;
+      setSelectedViewByList((prev) =>
+        prev[listId] === nextView ? prev : { ...prev, [listId]: nextView },
+      );
+      mainRef.current?.scrollTo?.({ top: 0 });
+    },
+    [app.activeListId],
+  );
+
+  const composerSectionId =
+    selectedView === 'all'
+      ? allViewComposerSectionId
+      : selectedView === UNGROUPED_SECTION_FILTER
+        ? null
+        : selectedView;
+
+  const activeSectionMeta = useMemo(() => {
+    const activeTasks = app.tasks.filter((t) => !t.completed);
+    if (selectedView === 'all') {
+      return { label: 'All', count: activeTasks.length };
+    }
+    if (selectedView === UNGROUPED_SECTION_FILTER) {
+      return {
+        label: 'No section',
+        count: activeTasks.filter((t) => !t.sectionId).length,
+      };
+    }
+    const section = app.sections.find((s) => s.id === selectedView);
+    return {
+      label: section?.title ?? 'All',
+      count: section
+        ? activeTasks.filter((t) => t.sectionId === section.id).length
+        : activeTasks.length,
+    };
+  }, [app.sections, app.tasks, selectedView]);
 
   const collapsedSectionIds = useMemo(
     () => new Set(app.activeListId ? (collapsedByList[app.activeListId] ?? []) : []),
@@ -80,7 +148,7 @@ export function App() {
 
   const selectSectionForComposer = useCallback(
     (sectionId: string) => {
-      setActiveSectionId(sectionId);
+      setAllViewComposerSectionId(sectionId);
       expandSection(sectionId);
       composerInputRef.current?.focus();
     },
@@ -99,10 +167,10 @@ export function App() {
 
   const handleAddTasks = useCallback(
     (items: ParsedTaskInput[]) => {
-      app.addTasks(items, activeSectionId);
+      app.addTasks(items, composerSectionId);
       mainRef.current?.scrollTo?.({ top: 0, behavior: 'smooth' });
     },
-    [app.addTasks, activeSectionId],
+    [app.addTasks, composerSectionId],
   );
 
   useEffect(() => {
@@ -161,76 +229,99 @@ export function App() {
     <EditorRoot route={routeForState(openDrawer, activeCommentTask !== null)}>
       <div
         className="app-shell"
+        data-has-sections={hasSections ? 'true' : undefined}
         data-keyboard-open={viewport.keyboardOpen ? 'true' : undefined}
         data-vv-offset={viewport.hasOffset ? 'true' : undefined}
       >
-        <Header
-          title={app.title}
-          listCount={app.lists.length}
-          completedCount={completedCount}
-          totalCount={app.tasks.length}
-          isOnline={app.isOnline}
-          peerCount={app.peerCount}
-          relayStatuses={app.relayStatuses}
-          onTitleChange={app.setTitle}
-          onOpenLists={() => setOpenDrawer('lists')}
-          onOpenSync={() => setOpenDrawer('sync')}
-          onOpenShare={() => setOpenDrawer('share')}
-        />
+        <div className="app-layout">
+          {hasSections && (
+            <aside className="sections-rail" aria-label="Sections">
+              <SectionsNav
+                sections={app.sections}
+                tasks={app.tasks}
+                selectedView={selectedView}
+                idPrefix="rail"
+                onSelectView={setSelectedView}
+                onAddSection={app.addSection}
+              />
+            </aside>
+          )}
 
-        <main className="app-main" ref={mainRef}>
-          <div className="app-main-inner">
-            <TaskList
-              sections={app.sections}
-              tasks={app.tasks}
-              comments={app.comments}
-              collapsedSectionIds={collapsedSectionIds}
-              scrollContainerRef={mainRef}
-              onToggleSectionCollapse={toggleSectionCollapse}
-              onExpandSection={expandSection}
-              onToggle={app.toggleTask}
-              onRename={app.renameTask}
-              onSetTaskSection={app.setTaskSection}
-              onMoveTask={app.moveTask}
-              onDelete={app.deleteTask}
-              onOpenComments={(id) => {
-                setOpenDrawer('none');
-                setActiveCommentTaskId(id);
-              }}
-              onClearCompleted={app.clearCompleted}
-              onAddSection={(title) => {
-                app.addSection(title);
-              }}
-              onRenameSection={app.renameSection}
-              onMoveSection={app.moveSection}
-              onMoveSectionToIndex={app.moveSectionToIndex}
-              onDeleteSection={app.deleteSection}
-              onSelectSectionForComposer={selectSectionForComposer}
+          <div className="app-content">
+            <Header
+              title={app.title}
+              listCount={app.lists.length}
+              completedCount={completedCount}
+              totalCount={app.tasks.length}
+              isOnline={app.isOnline}
+              peerCount={app.peerCount}
+              relayStatuses={app.relayStatuses}
+              showSectionTrigger={hasSections}
+              activeSectionLabel={activeSectionMeta.label}
+              activeSectionCount={activeSectionMeta.count}
+              onTitleChange={app.setTitle}
+              onOpenLists={() => setOpenDrawer('lists')}
+              onOpenSections={() => setOpenDrawer('sections')}
+              onOpenSync={() => setOpenDrawer('sync')}
+              onOpenShare={() => setOpenDrawer('share')}
             />
+
+            <main className="app-main" ref={mainRef}>
+              <div className="app-main-inner">
+                <TaskList
+                  sections={app.sections}
+                  tasks={app.tasks}
+                  comments={app.comments}
+                  selectedView={selectedView}
+                  collapsedSectionIds={collapsedSectionIds}
+                  scrollContainerRef={mainRef}
+                  onToggleSectionCollapse={toggleSectionCollapse}
+                  onExpandSection={expandSection}
+                  onToggle={app.toggleTask}
+                  onRename={app.renameTask}
+                  onSetTaskSection={app.setTaskSection}
+                  onMoveTask={app.moveTask}
+                  onDelete={app.deleteTask}
+                  onOpenComments={(id) => {
+                    setOpenDrawer('none');
+                    setActiveCommentTaskId(id);
+                  }}
+                  onClearCompleted={app.clearCompleted}
+                  onAddSection={(title) => {
+                    app.addSection(title);
+                  }}
+                  onRenameSection={app.renameSection}
+                  onMoveSection={app.moveSection}
+                  onMoveSectionToIndex={app.moveSectionToIndex}
+                  onDeleteSection={app.deleteSection}
+                  onSelectSectionForComposer={selectSectionForComposer}
+                />
+              </div>
+            </main>
+
+            <UndoToast
+              label={app.activeUndo?.label ?? null}
+              onUndo={app.undoDelete}
+              onDismiss={app.dismissUndo}
+            />
+
+            <div className="composer-dock">
+              <TaskComposer
+                sections={app.sections}
+                activeSectionId={composerSectionId}
+                showSectionPicker={selectedView === 'all'}
+                onSelectSection={setAllViewComposerSectionId}
+                onAddTask={(title) => {
+                  app.addTask(title, composerSectionId);
+                  if (!composerSectionId) {
+                    mainRef.current?.scrollTo?.({ top: 0, behavior: 'smooth' });
+                  }
+                }}
+                onAddTasks={handleAddTasks}
+                inputRef={composerInputRef}
+              />
+            </div>
           </div>
-        </main>
-
-        <UndoToast
-          label={app.activeUndo?.label ?? null}
-          onUndo={app.undoDelete}
-          onDismiss={app.dismissUndo}
-        />
-
-        <div className="composer-dock">
-          <TaskComposer
-            sections={app.sections}
-            activeSectionId={activeSectionId}
-            onSelectSection={setActiveSectionId}
-            onAddSection={app.addSection}
-            onAddTask={(title) => {
-              app.addTask(title, activeSectionId);
-              if (!activeSectionId) {
-                mainRef.current?.scrollTo?.({ top: 0, behavior: 'smooth' });
-              }
-            }}
-            onAddTasks={handleAddTasks}
-            inputRef={composerInputRef}
-          />
         </div>
 
         <ListsDrawer
@@ -245,6 +336,18 @@ export function App() {
           onForgetList={app.forgetList}
           onOpenSync={() => setOpenDrawer('sync')}
         />
+
+        {hasSections && (
+          <SectionsDrawer
+            open={openDrawer === 'sections'}
+            sections={app.sections}
+            tasks={app.tasks}
+            selectedView={selectedView}
+            onClose={() => setOpenDrawer('none')}
+            onSelectView={setSelectedView}
+            onAddSection={app.addSection}
+          />
+        )}
 
         <ShareDrawer
           open={openDrawer === 'share'}

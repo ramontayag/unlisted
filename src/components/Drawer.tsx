@@ -4,11 +4,18 @@ import { isEditorInteraction } from '../../graphical/interaction-boundary';
 export interface DrawerProps {
   open: boolean;
   title: string;
+  side?: 'right' | 'left';
   onClose: () => void;
   children: ReactNode;
 }
 
-export function Drawer({ open, title, onClose, children }: DrawerProps) {
+export function Drawer({
+  open,
+  title,
+  side = 'right',
+  onClose,
+  children,
+}: DrawerProps) {
   useEffect(() => {
     if (!open) return;
     const prevOverflow = document.body.style.overflow;
@@ -31,13 +38,13 @@ export function Drawer({ open, title, onClose, children }: DrawerProps) {
 
   return (
     <div
-      className="drawer-backdrop"
+      className={`drawer-backdrop${side === 'left' ? ' drawer-backdrop--left' : ''}`}
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
     >
       <div
-        className="drawer-panel"
+        className={`drawer-panel${side === 'left' ? ' drawer-panel--left' : ''}`}
         role="dialog"
         aria-modal="true"
         aria-label={title}
