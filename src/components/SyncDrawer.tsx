@@ -1,8 +1,9 @@
-import { useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import type { StoragePersistenceStatus } from '../storage/persist';
 import { SUGGESTED_PUBLIC_RELAYS } from '../storage/settings';
 import type { RelayStatus } from '../sync/types';
 import { Drawer } from './Drawer';
+import { UndoToast } from './UndoToast';
 
 export interface SyncDrawerProps {
   open: boolean;
@@ -14,6 +15,9 @@ export interface SyncDrawerProps {
   notificationsSupported: boolean;
   notificationPermission: NotificationPermission | 'unsupported';
   notificationsEnabled: boolean;
+  undoLabel: string | null;
+  onUndoRemoveRelay: () => void;
+  onDismissUndo: () => void;
   onClose: () => void;
   onToggleNotifications: () => Promise<void>;
   onSendTestNotification: () => Promise<boolean>;
@@ -47,6 +51,9 @@ export function SyncDrawer({
   notificationsSupported,
   notificationPermission,
   notificationsEnabled,
+  undoLabel,
+  onUndoRemoveRelay,
+  onDismissUndo,
   onClose,
   onToggleNotifications,
   onSendTestNotification,
@@ -60,7 +67,14 @@ export function SyncDrawer({
   const [editingUrl, setEditingUrl] = useState<string | null>(null);
   const [editDraft, setEditDraft] = useState('');
   const [editError, setEditError] = useState<string | null>(null);
+  const [confirmRemoveUrl, setConfirmRemoveUrl] = useState<string | null>(null);
   const [testNotice, setTestNotice] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!open) {
+      setConfirmRemoveUrl(null);
+    }
+  }, [open]);
 
   const statusMap = new Map(relayStatuses.map((s) => [s.url, s]));
   const reachableCount = relayStatuses.filter((s) => s.state === 'connected').length;
@@ -93,6 +107,7 @@ export function SyncDrawer({
   };
 
   const startEdit = (url: string) => {
+    setConfirmRemoveUrl(null);
     setEditingUrl(url);
     setEditDraft(url);
     setEditError(null);
@@ -257,6 +272,13 @@ export function SyncDrawer({
 
         {relaysOpen && (
           <div className="panel-section">
+            <UndoToast
+              inline
+              label={undoLabel}
+              onUndo={onUndoRemoveRelay}
+              onDismiss={onDismissUndo}
+            />
+
             <form className="inline-form" onSubmit={handleAdd}>
               <label htmlFor="relay-url-input" className="sr-only">
                 Relay WebSocket URL
@@ -288,8 +310,12 @@ export function SyncDrawer({
                 {relayUrls.map((url) => {
                   const status = statusMap.get(url) ?? { url, state: 'connecting' as const };
                   const isEditing = editingUrl === url;
+                  const isConfirming = confirmRemoveUrl === url;
                   return (
-                    <li key={url} className="relay-row">
+                    <li
+                      key={url}
+                      className={`relay-row${isConfirming ? ' relay-row--confirming' : ''}`}
+                    >
                       {isEditing ? (
                         <form
                           className="relay-edit-form"
@@ -333,38 +359,72 @@ export function SyncDrawer({
                         </form>
                       ) : (
                         <>
-                          <span
-                            className={`led ${relayLedClass(status.state)}`}
-                            aria-hidden="true"
-                          />
-                          <button
-                            type="button"
-                            className="relay-info-btn"
-                            onClick={() => startEdit(url)}
-                            title="Tap to edit relay URL"
-                          >
-                            <span className="relay-url">{url}</span>
-                            <span className="relay-state">{relayStateLabel(status.state)}</span>
-                          </button>
-                          <button
-                            type="button"
-                            className="relay-edit-btn"
-                            onClick={() => startEdit(url)}
-                            aria-label={`Edit relay ${url}`}
-                          >
-                            Edit
-                          </button>
-                          <button
-                            type="button"
-                            className="task-delete-btn"
-                            onClick={() => {
-                              if (editingUrl === url) cancelEdit();
-                              onRemoveRelay(url);
-                            }}
-                            aria-label={`Remove relay ${url}`}
-                          >
-                            ×
-                          </button>
+                          <div className="relay-row-main">
+                            <span
+                              className={`led ${relayLedClass(status.state)}`}
+                              aria-hidden="true"
+                            />
+                            <button
+                              type="button"
+                              className="relay-info-btn"
+                              onClick={() => startEdit(url)}
+                              title="Tap to edit relay URL"
+                            >
+                              <span className="relay-url">{url}</span>
+                              <span className="relay-state">{relayStateLabel(status.state)}</span>
+                            </button>
+                            <button
+                              type="button"
+                              className="relay-edit-btn"
+                              onClick={() => startEdit(url)}
+                              aria-label={`Edit relay ${url}`}
+                            >
+                              Edit
+                            </button>
+                            <button
+                              type="button"
+                              className="task-delete-btn"
+                              onClick={() =>
+                                setConfirmRemoveUrl((prev) => (prev === url ? null : url))
+                              }
+                              aria-label={`Remove relay ${url}`}
+                              aria-expanded={isConfirming}
+                            >
+                              ×
+                            </button>
+                          </div>
+                          {isConfirming && (
+                            <div
+                              className="inline-confirm"
+                              role="group"
+                              aria-label={`Confirm removing relay ${url}`}
+                            >
+                              <span className="inline-confirm-text">
+                                Remove this relay?
+                              </span>
+                              <div className="inline-confirm-actions">
+                                <button
+                                  type="button"
+                                  className="text-action"
+                                  onClick={() => setConfirmRemoveUrl(null)}
+                                >
+                                  Cancel
+                                </button>
+                                <button
+                                  type="button"
+                                  className="text-action text-action--danger"
+                                  aria-label={`Confirm remove relay ${url}`}
+                                  onClick={() => {
+                                    setConfirmRemoveUrl(null);
+                                    if (editingUrl === url) cancelEdit();
+                                    onRemoveRelay(url);
+                                  }}
+                                >
+                                  Remove
+                                </button>
+                              </div>
+                            </div>
+                          )}
                         </>
                       )}
                     </li>

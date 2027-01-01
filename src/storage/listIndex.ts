@@ -3,6 +3,7 @@ export interface ListIndexEntry {
   title: string;
   secret: string;
   lastOpenedAt: number;
+  removedAt?: number;
 }
 
 const DB_NAME = 'unlisted-index-v1';
@@ -48,7 +49,16 @@ function runTx<T>(
 
 export async function getAllLists(): Promise<ListIndexEntry[]> {
   const entries = await runTx<ListIndexEntry[]>('readonly', (store) => store.getAll());
-  return entries.sort((a, b) => b.lastOpenedAt - a.lastOpenedAt);
+  return entries
+    .filter((entry) => typeof entry.removedAt !== 'number')
+    .sort((a, b) => b.lastOpenedAt - a.lastOpenedAt);
+}
+
+export async function getRemovedLists(): Promise<ListIndexEntry[]> {
+  const entries = await runTx<ListIndexEntry[]>('readonly', (store) => store.getAll());
+  return entries
+    .filter((entry) => typeof entry.removedAt === 'number')
+    .sort((a, b) => (b.removedAt ?? 0) - (a.removedAt ?? 0));
 }
 
 export async function getListById(id: string): Promise<ListIndexEntry | undefined> {
@@ -66,10 +76,42 @@ export async function upsertList(entry: ListIndexEntry): Promise<void> {
 
 export async function updateListTitle(id: string, title: string): Promise<void> {
   const existing = await getListById(id);
-  if (!existing || existing.title === title) return;
+  if (!existing || typeof existing.removedAt === 'number' || existing.title === title) return;
   await upsertList({ ...existing, title });
+}
+
+export async function softDeleteListEntry(id: string): Promise<ListIndexEntry | undefined> {
+  const existing = await getListById(id);
+  if (!existing) return undefined;
+  const updated: ListIndexEntry = { ...existing, removedAt: Date.now() };
+  await upsertList(updated);
+  return updated;
+}
+
+export async function restoreListEntry(id: string): Promise<ListIndexEntry | undefined> {
+  const existing = await getListById(id);
+  if (!existing) return undefined;
+  const { removedAt: _removedAt, ...rest } = existing;
+  await upsertList(rest);
+  return rest;
 }
 
 export async function deleteListEntry(id: string): Promise<void> {
   await runTx<undefined>('readwrite', (store) => store.delete(id));
+}
+
+export async function deleteListDatabase(id: string): Promise<void> {
+  if (typeof indexedDB === 'undefined' || typeof indexedDB.deleteDatabase !== 'function') {
+    return;
+  }
+  await new Promise<void>((resolve) => {
+    try {
+      const request = indexedDB.deleteDatabase(`unlisted-doc-${id}`);
+      request.onsuccess = () => resolve();
+      request.onerror = () => resolve();
+      request.onblocked = () => resolve();
+    } catch {
+      resolve();
+    }
+  });
 }

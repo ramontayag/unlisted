@@ -705,4 +705,26 @@ describe('ListDoc CRDT model', () => {
     expect(list.clearCompleted()).toBe(2);
     expect(list.getTasks().map((t) => t.id)).toEqual(['t-s']);
   });
+
+  it('restores a deleted comment with its original metadata when its task still exists', () => {
+    const list = new ListDoc();
+    list.addTask('Coffee beans', 't-coffee');
+    const created = list.addComment('t-coffee', 'Whole bean', {
+      id: 'c-1',
+      author: 'Maya',
+      deviceId: 'dev-1',
+    })!;
+
+    expect(list.deleteComment(created.id)).toBe(true);
+    expect(list.getCommentsForTask('t-coffee')).toEqual([]);
+
+    expect(list.restoreComment(created)).toBe(true);
+    expect(list.getCommentsForTask('t-coffee')).toEqual([created]);
+    // Duplicate restore is a no-op
+    expect(list.restoreComment(created)).toBe(false);
+
+    // Restoring onto a deleted task is safely rejected
+    list.deleteTask('t-coffee');
+    expect(list.restoreComment({ ...created, id: 'c-2' })).toBe(false);
+  });
 });

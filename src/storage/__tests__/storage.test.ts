@@ -6,6 +6,9 @@ import {
   getAllLists,
   getListById,
   getMostRecentList,
+  getRemovedLists,
+  restoreListEntry,
+  softDeleteListEntry,
   updateListTitle,
   upsertList,
 } from '../listIndex';
@@ -28,6 +31,10 @@ describe('IndexedDB listIndex', () => {
     for (const entry of existing) {
       await deleteListEntry(entry.id);
     }
+    const removed = await getRemovedLists();
+    for (const entry of removed) {
+      await deleteListEntry(entry.id);
+    }
   });
 
   it('stores, updates, sorts by lastOpenedAt, and deletes list entries', async () => {
@@ -46,6 +53,22 @@ describe('IndexedDB listIndex', () => {
 
     await deleteListEntry('b');
     expect((await getAllLists()).map((x) => x.id)).toEqual(['c', 'a']);
+  });
+
+  it('soft-deletes, lists removed entries newest-first, and restores them without losing metadata', async () => {
+    await upsertList({ id: 'a', title: 'Groceries', secret: 'sec-a', lastOpenedAt: 100 });
+    await upsertList({ id: 'b', title: 'Toolbox', secret: 'sec-b', lastOpenedAt: 300 });
+
+    await softDeleteListEntry('a');
+    expect((await getAllLists()).map((x) => x.id)).toEqual(['b']);
+    expect((await getMostRecentList())?.id).toBe('b');
+    expect((await getRemovedLists()).map((x) => x.id)).toEqual(['a']);
+
+    const restored = await restoreListEntry('a');
+    expect(restored?.removedAt).toBeUndefined();
+    expect(restored?.title).toBe('Groceries');
+    expect((await getAllLists()).map((x) => x.id)).toEqual(['b', 'a']);
+    expect(await getRemovedLists()).toEqual([]);
   });
 });
 

@@ -1,6 +1,7 @@
-import { useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import type { CommentItem, TaskItem } from '../crdt/listDoc';
 import { Drawer } from './Drawer';
+import { UndoToast } from './UndoToast';
 
 export interface TaskCommentsDrawerProps {
   open: boolean;
@@ -9,6 +10,9 @@ export interface TaskCommentsDrawerProps {
   displayName: string;
   defaultDisplayName: string;
   deviceId: string;
+  undoLabel: string | null;
+  onUndoDeleteComment: () => void;
+  onDismissUndo: () => void;
   onClose: () => void;
   onDisplayNameChange: (name: string) => void;
   onCommitDisplayName: (name?: string) => void;
@@ -35,6 +39,9 @@ export function TaskCommentsDrawer({
   displayName,
   defaultDisplayName,
   deviceId,
+  undoLabel,
+  onUndoDeleteComment,
+  onDismissUndo,
   onClose,
   onDisplayNameChange,
   onCommitDisplayName,
@@ -43,6 +50,13 @@ export function TaskCommentsDrawer({
   onDeleteComment,
 }: TaskCommentsDrawerProps) {
   const [body, setBody] = useState('');
+  const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!open) {
+      setConfirmDeleteId(null);
+    }
+  }, [open]);
 
   const handleClose = () => {
     onCommitDisplayName();
@@ -131,6 +145,13 @@ export function TaskCommentsDrawer({
             </div>
           </div>
 
+          <UndoToast
+            inline
+            label={undoLabel}
+            onUndo={onUndoDeleteComment}
+            onDismiss={onDismissUndo}
+          />
+
           <div className="panel-section">
             {comments.length > 0 ? (
               <ul className="comment-list">
@@ -141,26 +162,65 @@ export function TaskCommentsDrawer({
                     (isOwn && trimmedLive) ||
                     comment.author ||
                     (isOwn ? defaultDisplayName : 'Peer');
+                  const isConfirming = confirmDeleteId === comment.id;
                   return (
                     <li key={comment.id} className="comment-item">
-                      <div className="comment-content">
-                        <div className="comment-meta">
-                          <span className="comment-author">{authorLabel}</span>
-                          {isOwn && <span className="comment-self">you</span>}
-                          <span className="comment-time">
-                            {formatCommentTime(comment.createdAt)}
-                          </span>
+                      <div className="comment-row">
+                        <div className="comment-content">
+                          <div className="comment-meta">
+                            <span className="comment-author">{authorLabel}</span>
+                            {isOwn && <span className="comment-self">you</span>}
+                            <span className="comment-time">
+                              {formatCommentTime(comment.createdAt)}
+                            </span>
+                          </div>
+                          <p className="comment-body">{comment.body}</p>
                         </div>
-                        <p className="comment-body">{comment.body}</p>
+                        <button
+                          type="button"
+                          className="task-delete-btn"
+                          onClick={() =>
+                            setConfirmDeleteId((prev) =>
+                              prev === comment.id ? null : comment.id,
+                            )
+                          }
+                          aria-label={`Delete comment "${comment.body}"`}
+                          aria-expanded={isConfirming}
+                        >
+                          ×
+                        </button>
                       </div>
-                      <button
-                        type="button"
-                        className="task-delete-btn"
-                        onClick={() => onDeleteComment(comment.id)}
-                        aria-label={`Delete comment "${comment.body}"`}
-                      >
-                        ×
-                      </button>
+                      {isConfirming && (
+                        <div
+                          className="inline-confirm"
+                          role="group"
+                          aria-label={`Confirm deleting comment "${comment.body}"`}
+                        >
+                          <span className="inline-confirm-text">
+                            Delete this comment?
+                          </span>
+                          <div className="inline-confirm-actions">
+                            <button
+                              type="button"
+                              className="text-action"
+                              onClick={() => setConfirmDeleteId(null)}
+                            >
+                              Cancel
+                            </button>
+                            <button
+                              type="button"
+                              className="text-action text-action--danger"
+                              aria-label={`Confirm delete comment "${comment.body}"`}
+                              onClick={() => {
+                                setConfirmDeleteId(null);
+                                onDeleteComment(comment.id);
+                              }}
+                            >
+                              Delete
+                            </button>
+                          </div>
+                        </div>
+                      )}
                     </li>
                   );
                 })}

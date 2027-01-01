@@ -3,7 +3,7 @@ import 'fake-indexeddb/auto';
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { App } from '../../App';
-import { deleteListEntry, getAllLists } from '../../storage/listIndex';
+import { deleteListEntry, getAllLists, getRemovedLists } from '../../storage/listIndex';
 import { DEFAULT_PUBLIC_RELAYS } from '../../storage/settings';
 
 vi.mock('nostr-tools/relay', () => ({
@@ -46,6 +46,10 @@ describe('Unlisted App UI', () => {
 
     const existing = await getAllLists();
     for (const entry of existing) {
+      await deleteListEntry(entry.id);
+    }
+    const removed = await getRemovedLists();
+    for (const entry of removed) {
       await deleteListEntry(entry.id);
     }
   });
@@ -181,8 +185,29 @@ describe('Unlisted App UI', () => {
     expect(await screen.findByText('wss://relay.home.ts.net')).toBeTruthy();
     expect(screen.queryByText('wss://vpn.home.ts.net')).toBeNull();
 
-    // Remove wss://
+    // Remove wss:// requires confirmation; Cancel keeps it
     fireEvent.click(screen.getByLabelText('Remove relay wss://relay.home.ts.net'));
+    expect(screen.getByText('Remove this relay?')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+    expect(screen.getByText('wss://relay.home.ts.net')).toBeTruthy();
+
+    // Confirm removal shows Undo and restores exact URL
+    fireEvent.click(screen.getByLabelText('Remove relay wss://relay.home.ts.net'));
+    fireEvent.click(
+      screen.getByLabelText('Confirm remove relay wss://relay.home.ts.net'),
+    );
+    await waitFor(() => {
+      expect(screen.queryByText('wss://relay.home.ts.net')).toBeNull();
+    });
+    expect(await screen.findByText('Removed relay.home.ts.net')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Undo' }));
+    expect(await screen.findByText('wss://relay.home.ts.net')).toBeTruthy();
+
+    // Remove again and confirm
+    fireEvent.click(screen.getByLabelText('Remove relay wss://relay.home.ts.net'));
+    fireEvent.click(
+      screen.getByLabelText('Confirm remove relay wss://relay.home.ts.net'),
+    );
     await waitFor(() => {
       expect(screen.queryByText('wss://relay.home.ts.net')).toBeNull();
     });
@@ -190,6 +215,7 @@ describe('Unlisted App UI', () => {
     // Removing all default relays persists opt-out and reveals suggestion chips
     for (const url of DEFAULT_PUBLIC_RELAYS) {
       fireEvent.click(screen.getByLabelText(`Remove relay ${url}`));
+      fireEvent.click(screen.getByLabelText(`Confirm remove relay ${url}`));
     }
     await waitFor(() => {
       expect(screen.queryByText(DEFAULT_PUBLIC_RELAYS[0])).toBeNull();
@@ -290,8 +316,29 @@ describe('Unlisted App UI', () => {
     expect(await screen.findByText('Grind coarse')).toBeTruthy();
     expect(screen.getAllByText('Maya')).toHaveLength(2);
 
+    // First tap asks for confirmation; Cancel keeps the comment
     fireEvent.click(screen.getByLabelText('Delete comment "Whole bean light roast"'));
+    expect(screen.getByText('Delete this comment?')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+    expect(screen.getByText('Whole bean light roast')).toBeTruthy();
+
+    // Confirm delete shows Undo and restores exact comment
+    fireEvent.click(screen.getByLabelText('Delete comment "Whole bean light roast"'));
+    fireEvent.click(
+      screen.getByLabelText('Confirm delete comment "Whole bean light roast"'),
+    );
+    expect(await screen.findByText('Deleted comment')).toBeTruthy();
+    expect(screen.queryByText('Whole bean light roast')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Undo' }));
+    expect(await screen.findByText('Whole bean light roast')).toBeTruthy();
+
+    // Confirm deleting both comments
+    fireEvent.click(screen.getByLabelText('Delete comment "Whole bean light roast"'));
+    fireEvent.click(
+      screen.getByLabelText('Confirm delete comment "Whole bean light roast"'),
+    );
     fireEvent.click(screen.getByLabelText('Delete comment "Grind coarse"'));
+    fireEvent.click(screen.getByLabelText('Confirm delete comment "Grind coarse"'));
     expect(await screen.findByText('No comments yet.')).toBeTruthy();
   });
 
@@ -903,5 +950,82 @@ describe('Unlisted App UI', () => {
     expect(screen.queryByRole('region', { name: 'Meat' })).toBeNull();
     expect(screen.getByText('Soap')).toBeTruthy();
     expect(screen.getByText('Spinach')).toBeTruthy();
+  });
+
+  it('requires confirmation to remove a list and supports Undo, Recently removed restore, and confirmed permanent delete', async () => {
+    render(<App />);
+    await waitFor(async () => {
+      expect(window.location.hash).toMatch(/^#[A-Za-z0-9_-]{43}$/);
+      expect(await getAllLists()).toHaveLength(1);
+    });
+    const firstHash = window.location.hash;
+
+    const titleInput = screen.getByLabelText('List title');
+    fireEvent.focus(titleInput);
+    fireEvent.change(titleInput, { target: { value: 'Groceries' } });
+    fireEvent.blur(titleInput);
+
+    const composer = screen.getByPlaceholderText('Add an item…');
+    fireEvent.change(composer, { target: { value: 'Sourdough' } });
+    fireEvent.submit(composer.closest('form')!);
+    expect(await screen.findByText('Sourdough')).toBeTruthy();
+
+    // Open Lists drawer; first tap asks for confirmation and does NOT remove
+    fireEvent.click(screen.getByLabelText('Open lists'));
+    const listsDialog = await screen.findByRole('dialog', { name: 'Lists' });
+    fireEvent.click(within(listsDialog).getByLabelText('Remove "Groceries" from device'));
+    expect(within(listsDialog).getByText('Remove from your lists? You can restore it below.')).toBeTruthy();
+    expect(await getAllLists()).toHaveLength(1);
+
+    // Cancel keeps the list
+    fireEvent.click(within(listsDialog).getByRole('button', { name: 'Cancel' }));
+    expect(within(listsDialog).getByText('Groceries')).toBeTruthy();
+
+    // Confirm removal shows Undo right inside the drawer and moves list to Recently removed
+    fireEvent.click(within(listsDialog).getByLabelText('Remove "Groceries" from device'));
+    fireEvent.click(within(listsDialog).getByLabelText('Confirm remove "Groceries" from device'));
+
+    expect(await within(listsDialog).findByText('Removed "Groceries"')).toBeTruthy();
+    expect(await within(listsDialog).findByRole('button', { name: /Recently removed \(1\)/i })).toBeTruthy();
+    expect(window.location.hash).not.toBe(firstHash);
+
+    // Undo restores Groceries AND switches back to it with its task intact
+    fireEvent.click(within(listsDialog).getByRole('button', { name: 'Undo' }));
+    await waitFor(() => {
+      expect(window.location.hash).toBe(firstHash);
+      expect(within(listsDialog).queryByText('Removed "Groceries"')).toBeNull();
+    });
+    expect(within(listsDialog).getByText('Groceries')).toBeTruthy();
+    expect(within(listsDialog).queryByRole('button', { name: /Recently removed/i })).toBeNull();
+
+    // Remove again, close drawer -> Undo toast appears on main screen
+    fireEvent.click(within(listsDialog).getByLabelText('Remove "Groceries" from device'));
+    fireEvent.click(within(listsDialog).getByLabelText('Confirm remove "Groceries" from device'));
+    expect(await within(listsDialog).findByText('Removed "Groceries"')).toBeTruthy();
+    fireEvent.click(screen.getByLabelText('Close Lists'));
+    expect(await screen.findByText('Removed "Groceries"')).toBeTruthy();
+
+    // Reopen Lists, expand Recently removed, and Restore
+    fireEvent.click(screen.getByLabelText('Open lists'));
+    const reopenedDialog = await screen.findByRole('dialog', { name: 'Lists' });
+    fireEvent.click(await within(reopenedDialog).findByRole('button', { name: /Recently removed \(1\)/i }));
+    fireEvent.click(within(reopenedDialog).getByLabelText('Restore "Groceries"'));
+    await waitFor(() => {
+      expect(within(reopenedDialog).getByText('Groceries')).toBeTruthy();
+      expect(within(reopenedDialog).queryByRole('button', { name: /Recently removed/i })).toBeNull();
+    });
+
+    // Remove once more, then permanently delete with confirmation
+    fireEvent.click(within(reopenedDialog).getByLabelText('Remove "Groceries" from device'));
+    fireEvent.click(within(reopenedDialog).getByLabelText('Confirm remove "Groceries" from device'));
+    fireEvent.click(await within(reopenedDialog).findByRole('button', { name: /Recently removed \(1\)/i }));
+    fireEvent.click(within(reopenedDialog).getByLabelText('Delete "Groceries" permanently'));
+    expect(within(reopenedDialog).getByText('Delete from this device permanently?')).toBeTruthy();
+    fireEvent.click(within(reopenedDialog).getByLabelText('Confirm delete "Groceries" permanently'));
+
+    await waitFor(async () => {
+      expect(await getRemovedLists()).toHaveLength(0);
+      expect(within(reopenedDialog).queryByRole('button', { name: /Recently removed/i })).toBeNull();
+    });
   });
 });

@@ -681,6 +681,22 @@ export class ListDoc {
     return true;
   }
 
+  restoreComment(comment: CommentItem): boolean {
+    if (!this.tasks.has(comment.taskId) || this.comments.has(comment.id)) {
+      return false;
+    }
+    this.doc.transact(() => {
+      const commentMap = new Y.Map<unknown>();
+      commentMap.set('taskId', comment.taskId);
+      commentMap.set('body', comment.body);
+      commentMap.set('author', comment.author);
+      commentMap.set('deviceId', comment.deviceId);
+      commentMap.set('createdAt', comment.createdAt);
+      this.comments.set(comment.id, commentMap);
+    }, null);
+    return true;
+  }
+
   getComments(): CommentItem[] {
     const items: CommentItem[] = [];
     this.comments.forEach((commentMap, id) => {

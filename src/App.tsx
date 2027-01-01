@@ -164,6 +164,33 @@ export function App() {
     ? app.comments.filter((c) => c.taskId === activeCommentTask.id)
     : [];
   const hasOverlayOpen = openDrawer !== 'none' || activeCommentTask !== null;
+  const mainUndo = app.activeUndo
+    ? {
+        label: app.activeUndo.label,
+        onUndo: app.undoDelete,
+        onDismiss: app.dismissUndo,
+      }
+    : !hasOverlayOpen
+      ? app.listUndo
+        ? {
+            label: app.listUndo.label,
+            onUndo: () => void app.undoRemoveList(),
+            onDismiss: app.dismissListUndo,
+          }
+        : app.commentUndo
+          ? {
+              label: app.commentUndo.label,
+              onUndo: app.undoDeleteComment,
+              onDismiss: app.dismissCommentUndo,
+            }
+          : app.relayUndo
+            ? {
+                label: app.relayUndo.label,
+                onUndo: app.undoRemoveRelay,
+                onDismiss: app.dismissRelayUndo,
+              }
+            : null
+      : null;
 
   const handleAddTasks = useCallback(
     (items: ParsedTaskInput[]) => {
@@ -300,9 +327,9 @@ export function App() {
             </main>
 
             <UndoToast
-              label={app.activeUndo?.label ?? null}
-              onUndo={app.undoDelete}
-              onDismiss={app.dismissUndo}
+              label={mainUndo?.label ?? null}
+              onUndo={() => mainUndo?.onUndo()}
+              onDismiss={() => mainUndo?.onDismiss()}
             />
 
             <div className="composer-dock">
@@ -327,13 +354,19 @@ export function App() {
         <ListsDrawer
           open={openDrawer === 'lists'}
           lists={app.lists}
+          removedLists={app.removedLists}
           activeListId={app.activeListId}
           relayCount={app.relayUrls.length}
+          undoLabel={app.listUndo?.label ?? null}
+          onUndoRemove={() => void app.undoRemoveList()}
+          onDismissUndo={app.dismissListUndo}
           onClose={() => setOpenDrawer('none')}
           onCreateNew={app.createNewList}
           onSelectList={app.switchToList}
           onOpenSecret={app.openSecretInput}
           onForgetList={app.forgetList}
+          onRestoreList={app.restoreList}
+          onPermanentlyDeleteList={app.permanentlyDeleteList}
           onOpenSync={() => setOpenDrawer('sync')}
         />
 
@@ -366,6 +399,9 @@ export function App() {
           notificationsSupported={app.notificationsSupported}
           notificationPermission={app.notificationPermission}
           notificationsEnabled={app.notificationsEnabled}
+          undoLabel={app.relayUndo?.label ?? null}
+          onUndoRemoveRelay={app.undoRemoveRelay}
+          onDismissUndo={app.dismissRelayUndo}
           onClose={() => setOpenDrawer('none')}
           onToggleNotifications={app.toggleNotifications}
           onSendTestNotification={app.sendTestNotification}
@@ -381,6 +417,9 @@ export function App() {
           displayName={app.displayName}
           defaultDisplayName={app.defaultDisplayName}
           deviceId={app.deviceId}
+          undoLabel={app.commentUndo?.label ?? null}
+          onUndoDeleteComment={app.undoDeleteComment}
+          onDismissUndo={app.dismissCommentUndo}
           onClose={() => setActiveCommentTaskId(null)}
           onDisplayNameChange={app.setDisplayName}
           onCommitDisplayName={app.commitDisplayName}

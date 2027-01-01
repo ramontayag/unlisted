@@ -28,10 +28,15 @@ import {
   showAppNotification,
 } from '../notifications/notify';
 import {
+  deleteListDatabase,
   deleteListEntry,
   getAllLists,
+  getListById,
   getMostRecentList,
+  getRemovedLists,
   type ListIndexEntry,
+  restoreListEntry,
+  softDeleteListEntry,
   updateListTitle,
   upsertList,
 } from '../storage/listIndex';
@@ -67,6 +72,29 @@ export interface UndoEntry {
   action: UndoAction;
 }
 
+export interface ListUndoEntry {
+  id: string;
+  listId: string;
+  label: string;
+  wasActive: boolean;
+}
+
+export interface CommentUndoEntry {
+  id: string;
+  listId: string;
+  label: string;
+  comment: CommentItem;
+}
+
+export interface RelayUndoEntry {
+  id: string;
+  label: string;
+  url: string;
+  index: number;
+}
+
+const UNDO_TIMEOUT_MS = 8000;
+
 interface ActiveSession {
   listId: string;
   secret: string;
@@ -92,7 +120,11 @@ export function useUnlistedApp() {
   const [tasks, setTasks] = useState<TaskItem[]>([]);
   const [comments, setComments] = useState<CommentItem[]>([]);
   const [undoStack, setUndoStack] = useState<UndoEntry[]>([]);
+  const [listUndo, setListUndo] = useState<ListUndoEntry | null>(null);
+  const [commentUndo, setCommentUndo] = useState<CommentUndoEntry | null>(null);
+  const [relayUndo, setRelayUndo] = useState<RelayUndoEntry | null>(null);
   const [lists, setLists] = useState<ListIndexEntry[]>([]);
+  const [removedLists, setRemovedLists] = useState<ListIndexEntry[]>([]);
   const [isOnline, setIsOnline] = useState<boolean>(
     typeof navigator !== 'undefined' ? navigator.onLine : true,
   );
@@ -119,25 +151,57 @@ export function useUnlistedApp() {
   const notificationsEnabledRef = useRef<boolean>(notificationsEnabled);
   const prevSnapshotRef = useRef<ListSnapshot | null>(null);
   const undoStackRef = useRef<UndoEntry[]>(undoStack);
+  const listUndoRef = useRef<ListUndoEntry | null>(listUndo);
+  const commentUndoRef = useRef<CommentUndoEntry | null>(commentUndo);
+  const relayUndoRef = useRef<RelayUndoEntry | null>(relayUndo);
   const sessionOpenedAtRef = useRef<number>(0);
   const openVersionRef = useRef<number>(0);
+  const pendingOpenListIdRef = useRef<string | null>(null);
 
   relayUrlsRef.current = relayUrls;
   displayNameRef.current = displayName;
   notificationsEnabledRef.current = notificationsEnabled;
   undoStackRef.current = undoStack;
+  listUndoRef.current = listUndo;
+  commentUndoRef.current = commentUndo;
+  relayUndoRef.current = relayUndo;
 
   useEffect(() => {
     if (undoStack.length === 0) return;
     const timer = setTimeout(() => {
       setUndoStack([]);
-    }, 6000);
+    }, UNDO_TIMEOUT_MS);
     return () => clearTimeout(timer);
   }, [undoStack]);
 
+  useEffect(() => {
+    if (!listUndo) return;
+    const timer = setTimeout(() => {
+      setListUndo(null);
+    }, UNDO_TIMEOUT_MS);
+    return () => clearTimeout(timer);
+  }, [listUndo]);
+
+  useEffect(() => {
+    if (!commentUndo) return;
+    const timer = setTimeout(() => {
+      setCommentUndo(null);
+    }, UNDO_TIMEOUT_MS);
+    return () => clearTimeout(timer);
+  }, [commentUndo]);
+
+  useEffect(() => {
+    if (!relayUndo) return;
+    const timer = setTimeout(() => {
+      setRelayUndo(null);
+    }, UNDO_TIMEOUT_MS);
+    return () => clearTimeout(timer);
+  }, [relayUndo]);
+
   const refreshLists = useCallback(async () => {
-    const entries = await getAllLists();
+    const [entries, removed] = await Promise.all([getAllLists(), getRemovedLists()]);
     setLists(entries);
+    setRemovedLists(removed);
   }, []);
 
   const teardownSession = useCallback(() => {
@@ -160,6 +224,7 @@ export function useUnlistedApp() {
 
       const keys = await deriveListKeys(secret);
       if (version !== openVersionRef.current) return;
+      pendingOpenListIdRef.current = keys.listId;
 
       teardownSession();
 
@@ -237,6 +302,7 @@ export function useUnlistedApp() {
       setActiveListId(keys.listId);
       setActiveSecret(secret);
       setUndoStack([]);
+      setCommentUndo(null);
       setPeerCount(webrtc.getPeerCount());
       setRelayStatuses(nostr.getStatuses());
       setTitleState(listDoc.getTitle());
@@ -244,7 +310,7 @@ export function useUnlistedApp() {
       setTasks(listDoc.getTasks());
       setComments(listDoc.getComments());
 
-      const existingLists = await getAllLists();
+      const existingEntry = await getListById(keys.listId);
       if (version !== openVersionRef.current) {
         unsubDoc();
         unsubPeerCount();
@@ -257,13 +323,23 @@ export function useUnlistedApp() {
         return;
       }
 
-      const existingEntry = existingLists.find((e) => e.id === keys.listId);
       await upsertList({
         id: keys.listId,
         title: existingEntry?.title || listDoc.getTitle(),
         secret,
         lastOpenedAt: Date.now(),
       });
+      if (version !== openVersionRef.current) {
+        unsubDoc();
+        unsubPeerCount();
+        unsubRelayStatus();
+        bridge.destroy();
+        webrtc.destroy();
+        nostr.destroy();
+        void persistence.destroy();
+        listDoc.destroy();
+        return;
+      }
       await refreshLists();
 
       const handleSynced = () => {
@@ -290,6 +366,7 @@ export function useUnlistedApp() {
           listDoc.destroy();
         },
       };
+      pendingOpenListIdRef.current = null;
 
       setReady(true);
     },
@@ -514,7 +591,31 @@ export function useUnlistedApp() {
   }, []);
 
   const deleteComment = useCallback((commentId: string) => {
-    sessionRef.current?.listDoc.deleteComment(commentId);
+    const session = sessionRef.current;
+    if (!session) return;
+    const existing = session.listDoc.getComments().find((c) => c.id === commentId);
+    if (!existing) return;
+    if (session.listDoc.deleteComment(commentId)) {
+      setCommentUndo({
+        id: crypto.randomUUID(),
+        listId: session.listId,
+        label: 'Deleted comment',
+        comment: existing,
+      });
+    }
+  }, []);
+
+  const undoDeleteComment = useCallback(() => {
+    const latest = commentUndoRef.current;
+    if (!latest) return;
+    if (sessionRef.current?.listId === latest.listId) {
+      sessionRef.current.listDoc.restoreComment(latest.comment);
+    }
+    setCommentUndo(null);
+  }, []);
+
+  const dismissCommentUndo = useCallback(() => {
+    setCommentUndo(null);
   }, []);
 
   const setDisplayName = useCallback((name: string) => {
@@ -594,18 +695,73 @@ export function useUnlistedApp() {
 
   const forgetList = useCallback(
     async (id: string) => {
-      await deleteListEntry(id);
+      const wasActive =
+        sessionRef.current?.listId === id || pendingOpenListIdRef.current === id;
+      if (wasActive) {
+        // Cancel any in-flight open for this list so it cannot resurrect the entry via upsertList.
+        openVersionRef.current += 1;
+        pendingOpenListIdRef.current = null;
+      }
+      const removed = await softDeleteListEntry(id);
       const remaining = await getAllLists();
+      const nextRemoved = await getRemovedLists();
       setLists(remaining);
-      if (sessionRef.current?.listId === id) {
+      setRemovedLists(nextRemoved);
+      if (wasActive) {
         if (remaining.length > 0) {
           await openSecret(remaining[0].secret, { updateHash: true });
         } else {
           await createNewList();
         }
       }
+      if (removed) {
+        const displayTitle = removed.title || 'Untitled list';
+        setListUndo({
+          id: crypto.randomUUID(),
+          listId: removed.id,
+          label: `Removed "${displayTitle}"`,
+          wasActive,
+        });
+      }
     },
     [createNewList, openSecret],
+  );
+
+  const restoreList = useCallback(
+    async (id: string, options?: { open?: boolean }) => {
+      if (listUndoRef.current?.listId === id) {
+        setListUndo(null);
+      }
+      const restored = await restoreListEntry(id);
+      await refreshLists();
+      if (restored && options?.open) {
+        await openSecret(restored.secret, { updateHash: true });
+      }
+    },
+    [openSecret, refreshLists],
+  );
+
+  const undoRemoveList = useCallback(async () => {
+    const latest = listUndoRef.current;
+    if (!latest) return;
+    await restoreList(latest.listId, { open: latest.wasActive });
+  }, [restoreList]);
+
+  const dismissListUndo = useCallback(() => {
+    setListUndo(null);
+  }, []);
+
+  const permanentlyDeleteList = useCallback(
+    async (id: string) => {
+      if (sessionRef.current?.listId === id) return;
+      await deleteListEntry(id);
+      await deleteListDatabase(id);
+      if (listUndoRef.current?.listId === id) {
+        setListUndo(null);
+      }
+      await refreshLists();
+    },
+    [refreshLists],
   );
 
   const addRelayUrl = useCallback(
@@ -647,10 +803,35 @@ export function useUnlistedApp() {
   );
 
   const removeRelayUrl = useCallback((url: string) => {
+    const index = relayUrlsRef.current.indexOf(url);
+    if (index === -1) return;
     const next = relayUrlsRef.current.filter((u) => u !== url);
     setRelayUrls(next);
     saveRelayUrls(next);
     sessionRef.current?.nostr.setRelayUrls(next);
+    setRelayUndo({
+      id: crypto.randomUUID(),
+      label: `Removed ${url.replace('wss://', '')}`,
+      url,
+      index,
+    });
+  }, []);
+
+  const undoRemoveRelay = useCallback(() => {
+    const latest = relayUndoRef.current;
+    if (!latest) return;
+    setRelayUndo(null);
+    if (relayUrlsRef.current.includes(latest.url)) return;
+    const next = [...relayUrlsRef.current];
+    const insertAt = Math.min(Math.max(latest.index, 0), next.length);
+    next.splice(insertAt, 0, latest.url);
+    setRelayUrls(next);
+    saveRelayUrls(next);
+    sessionRef.current?.nostr.setRelayUrls(next);
+  }, []);
+
+  const dismissRelayUndo = useCallback(() => {
+    setRelayUndo(null);
   }, []);
 
   return {
@@ -662,6 +843,7 @@ export function useUnlistedApp() {
     tasks,
     comments,
     lists,
+    removedLists,
     isOnline,
     peerCount,
     relayUrls,
@@ -690,6 +872,17 @@ export function useUnlistedApp() {
     activeUndo: undoStack.length > 0 ? undoStack[undoStack.length - 1] : null,
     undoDelete,
     dismissUndo,
+    listUndo,
+    restoreList,
+    undoRemoveList,
+    dismissListUndo,
+    permanentlyDeleteList,
+    commentUndo,
+    undoDeleteComment,
+    dismissCommentUndo,
+    relayUndo,
+    undoRemoveRelay,
+    dismissRelayUndo,
     addComment,
     deleteComment,
     setDisplayName,
