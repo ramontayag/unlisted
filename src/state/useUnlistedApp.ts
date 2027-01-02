@@ -208,6 +208,7 @@ export function useUnlistedApp() {
   const sessionOpenedAtRef = useRef<number>(0);
   const openVersionRef = useRef<number>(0);
   const pendingOpenListIdRef = useRef<string | null>(null);
+  const activeSecretRef = useRef<string>('');
 
   relayUrlsRef.current = relayUrls;
   displayNameRef.current = displayName;
@@ -360,6 +361,7 @@ export function useUnlistedApp() {
   const openSecret = useCallback(
     async (secret: string, options?: { updateHash?: boolean }) => {
       const version = (openVersionRef.current += 1);
+      activeSecretRef.current = secret;
       if (options?.updateHash !== false && typeof window !== 'undefined') {
         const targetHash = `#${secret}`;
         if (window.location.hash !== targetHash) {
@@ -1022,7 +1024,7 @@ export function useUnlistedApp() {
 
   const switchToList = useCallback(
     async (entry: ListIndexEntry) => {
-      if (entry.secret === sessionRef.current?.secret) return;
+      if (entry.secret === activeSecretRef.current) return;
       pendingOpenListIdRef.current = entry.id;
       await openSecret(entry.secret, { updateHash: true });
     },
