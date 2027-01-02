@@ -13,12 +13,22 @@ export interface NostrSnapshotMeta {
   deviceId?: string;
 }
 
+export interface PhotoBlobPayload {
+  photoId: string;
+  mimeType: string;
+  bytes: Uint8Array;
+}
+
 export interface WebRtcTransport {
   broadcast(update: Uint8Array, targetPeerId?: string): void;
   onUpdate(handler: (update: Uint8Array) => void): () => void;
   onPeerJoin(handler: (peerId: string) => void): () => void;
   onPeerCountChange(handler: (count: number) => void): () => void;
   getPeerCount(): number;
+  requestPhotos?(photoIds: string[], targetPeerId?: string): void;
+  onPhotoRequest?(handler: (photoIds: string[], peerId: string) => void): () => void;
+  sendPhotoBlob?(payload: PhotoBlobPayload, targetPeerId?: string): void;
+  onPhotoBlob?(handler: (payload: PhotoBlobPayload, peerId: string) => void): () => void;
   destroy(): void;
 }
 

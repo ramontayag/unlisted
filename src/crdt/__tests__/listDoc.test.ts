@@ -758,4 +758,62 @@ describe('ListDoc CRDT model', () => {
     expect(restored.author).toBe('Ramon');
     expect(restored.deviceId).toBe('dev-a');
   });
+
+  it('supports CRDT-safe undo and redo for task edits, deletes, toggles, moves, and list title with labels', () => {
+    const list = new ListDoc();
+    expect(list.getHistoryState()).toEqual({
+      canUndo: false,
+      canRedo: false,
+      undoLabel: null,
+      redoLabel: null,
+    });
+
+    list.addTask('Buy oat milk', 't1');
+    expect(list.getHistoryState().undoLabel).toBe('Added "Buy oat milk"');
+
+    list.renameTask('t1', 'asdfgh');
+    expect(list.getTasks()[0].title).toBe('asdfgh');
+    expect(list.getHistoryState().undoLabel).toBe('Edited "Buy oat milk"');
+
+    // No-op rename does not push onto undo stack
+    expect(list.renameTask('t1', 'asdfgh')).toBe(false);
+    expect(list.undoManager.undoStack).toHaveLength(2);
+
+    // Undo restores previous task title and moves label to redo stack
+    expect(list.undo()).toEqual({ undone: true, label: 'Edited "Buy oat milk"' });
+    expect(list.getTasks()[0].title).toBe('Buy oat milk');
+    expect(list.getHistoryState()).toEqual({
+      canUndo: true,
+      canRedo: true,
+      undoLabel: 'Added "Buy oat milk"',
+      redoLabel: 'Edited "Buy oat milk"',
+    });
+
+    // Redo reapplies edit and restores undo label
+    expect(list.redo()).toEqual({ redone: true, label: 'Edited "Buy oat milk"' });
+    expect(list.getTasks()[0].title).toBe('asdfgh');
+    expect(list.getHistoryState().undoLabel).toBe('Edited "Buy oat milk"');
+
+    // Delete with comment, then undo restores both task and comment atomically
+    list.addComment('t1', 'Barista edition', { id: 'c1', author: 'Ramon', deviceId: 'dev-1' });
+    list.deleteTask('t1');
+    expect(list.getTasks()).toHaveLength(0);
+    expect(list.getComments()).toHaveLength(0);
+
+    expect(list.undo()).toEqual({ undone: true, label: 'Deleted "asdfgh"' });
+    expect(list.getTasks()).toHaveLength(1);
+    expect(list.getCommentsForTask('t1').map((c) => c.body)).toEqual(['Barista edition']);
+
+    // Remote edits are not undone and survive local undo
+    const peer = new ListDoc();
+    Y.applyUpdate(peer.doc, Y.encodeStateAsUpdate(list.doc), 'webrtc');
+    peer.addTask('Remote item', 't-remote');
+    Y.applyUpdate(list.doc, Y.encodeStateAsUpdate(peer.doc), 'webrtc');
+
+    list.toggleTask('t1');
+    expect(list.getTasks().find((t) => t.id === 't1')?.completed).toBe(true);
+    expect(list.undo()).toEqual({ undone: true, label: 'Completed "asdfgh"' });
+    expect(list.getTasks().find((t) => t.id === 't1')?.completed).toBe(false);
+    expect(list.getTasks().find((t) => t.id === 't-remote')?.title).toBe('Remote item');
+  });
 });

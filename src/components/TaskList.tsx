@@ -7,7 +7,7 @@ import {
   type PointerEvent as ReactPointerEvent,
   type RefObject,
 } from 'react';
-import type { CommentItem, SectionItem, TaskItem } from '../crdt/listDoc';
+import type { CommentItem, PhotoItem, SectionItem, TaskItem } from '../crdt/listDoc';
 import { TaskRow } from './TaskRow';
 import { UNGROUPED_SECTION_FILTER, type SectionFilter } from './SectionsNav';
 
@@ -119,6 +119,7 @@ export interface TaskListProps {
   sections: SectionItem[];
   tasks: TaskItem[];
   comments: CommentItem[];
+  photos?: PhotoItem[];
   displayName?: string;
   deviceId?: string;
   selectedView?: SectionFilter;
@@ -149,6 +150,7 @@ export function TaskList({
   sections,
   tasks,
   comments,
+  photos = [],
   displayName,
   deviceId,
   selectedView = 'all',
@@ -437,6 +439,10 @@ export function TaskList({
   for (const comment of comments) {
     commentCounts.set(comment.taskId, (commentCounts.get(comment.taskId) ?? 0) + 1);
   }
+  const photoCounts = new Map<string, number>();
+  for (const photo of photos) {
+    photoCounts.set(photo.taskId, (photoCounts.get(photo.taskId) ?? 0) + 1);
+  }
 
   const isUngroupedView = selectedView === UNGROUPED_SECTION_FILTER;
   const focusedSection =
@@ -539,6 +545,7 @@ export function TaskList({
       key={task.id}
       task={task}
       commentCount={commentCounts.get(task.id) ?? 0}
+      photoCount={photoCounts.get(task.id) ?? 0}
       sections={sections}
       displayName={displayName}
       deviceId={deviceId}

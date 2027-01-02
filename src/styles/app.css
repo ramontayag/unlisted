@@ -2087,6 +2087,165 @@ body.is-dragging * {
   min-width: 0;
 }
 
+/* Task Photos */
+.photo-section-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.photo-grid {
+  list-style: none;
+  margin: var(--space-zero);
+  padding: var(--space-zero);
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-2);
+}
+
+.photo-card {
+  display: flex;
+  flex-direction: column;
+  background: var(--bg-surface);
+  border: var(--border-m) solid var(--line);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+}
+
+.photo-thumb-btn {
+  display: block;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  background: var(--bg-well);
+  overflow: hidden;
+}
+
+.photo-thumb-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.photo-placeholder {
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  padding: var(--space-3);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  background: var(--bg-well);
+  color: var(--ink-muted);
+  text-align: center;
+}
+
+.photo-placeholder-label {
+  font-family: var(--font-data);
+  font-size: var(--size-s);
+  line-height: var(--line-s);
+  letter-spacing: var(--letter-spacing-s);
+}
+
+.photo-card-footer {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: var(--space-1) var(--space-1) var(--space-1) var(--space-2);
+  border-top: var(--border-m) solid var(--line);
+}
+
+.photo-card-meta {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: var(--font-data);
+  font-size: var(--size-s);
+  line-height: var(--line-s);
+  letter-spacing: var(--letter-spacing-s);
+  color: var(--ink-muted);
+}
+
+.photo-delete-btn {
+  width: 32px;
+  height: 32px;
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--radius-xs);
+  color: var(--ink-muted);
+  font-size: var(--size-l);
+  line-height: 1;
+}
+
+.photo-delete-btn:active {
+  color: var(--signal-danger);
+  background: var(--bg-well);
+}
+
+@media (hover: hover) {
+  .photo-delete-btn:hover {
+    color: var(--signal-danger);
+    background: var(--bg-well);
+  }
+}
+
+.photo-lightbox-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  background: var(--backdrop);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--space-4);
+  animation: fade-in var(--motion-large-duration) var(--motion-large-easing);
+}
+
+.photo-lightbox-panel {
+  max-width: min(92vw, 720px);
+  max-height: 88dvh;
+  display: flex;
+  flex-direction: column;
+  background: var(--bg-surface);
+  border: var(--border-m) solid var(--line);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+}
+
+.photo-lightbox-img {
+  display: block;
+  max-width: 100%;
+  max-height: calc(88dvh - 64px);
+  object-fit: contain;
+  background: var(--bg-well);
+}
+
+.photo-lightbox-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-3);
+  border-top: var(--border-m) solid var(--line);
+}
+
+.photo-lightbox-meta {
+  font-family: var(--font-data);
+  font-size: var(--size-s);
+  line-height: var(--line-s);
+  letter-spacing: var(--letter-spacing-s);
+  color: var(--ink-muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 /* Notifications Toggle Switch */
 .notif-switch {
   width: 48px;
@@ -2465,10 +2624,66 @@ body.is-dragging * {
   }
 }
 
+.shake-dialog-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  background: var(--backdrop);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--space-4);
+  animation: fade-in var(--motion-duration) var(--motion-easing);
+}
+
+.shake-dialog {
+  width: 100%;
+  max-width: 340px;
+  padding: var(--space-4);
+  border-radius: var(--radius-md);
+  border: var(--border-m) solid var(--line);
+  background: var(--bg-surface);
+  color: var(--ink-primary);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  animation: fade-in var(--motion-duration) var(--motion-easing);
+}
+
+.shake-dialog-title {
+  margin: var(--space-zero);
+  font-family: var(--font-display);
+  font-size: var(--display-size-xxs);
+  line-height: var(--display-line-xxs);
+  letter-spacing: var(--display-letter-spacing-xxs);
+  font-weight: var(--weight-display-heavy);
+  color: var(--ink-primary);
+}
+
+.shake-dialog-copy {
+  margin: var(--space-zero);
+  font-size: var(--size-m);
+  line-height: var(--line-m);
+  letter-spacing: var(--letter-spacing-m);
+  color: var(--ink-secondary);
+  overflow-wrap: anywhere;
+}
+
+.shake-dialog-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-2);
+  padding-top: var(--space-1);
+}
+
 @media (prefers-reduced-motion: reduce) {
   .led--amber,
   .drawer-backdrop,
   .drawer-panel,
+  .photo-lightbox-backdrop,
+  .shake-dialog-backdrop,
+  .shake-dialog,
   .undo-bar,
   .progress-fill,
   .drag-handle,

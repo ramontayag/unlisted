@@ -1,5 +1,5 @@
-import { useEffect, useState, type FormEvent } from 'react';
-import type { CommentItem, TaskItem } from '../crdt/listDoc';
+import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from 'react';
+import type { CommentItem, PhotoItem, TaskItem } from '../crdt/listDoc';
 import { Drawer } from './Drawer';
 import { UndoToast } from './UndoToast';
 
@@ -7,6 +7,10 @@ export interface TaskCommentsDrawerProps {
   open: boolean;
   task: TaskItem | null;
   comments: CommentItem[];
+  photos?: PhotoItem[];
+  photoUrls?: Record<string, string>;
+  syncingPhotoIds?: ReadonlySet<string>;
+  peerCount?: number;
   displayName: string;
   defaultDisplayName: string;
   deviceId: string;
@@ -19,6 +23,11 @@ export interface TaskCommentsDrawerProps {
   onRandomizeDisplayName: () => void;
   onAddComment: (taskId: string, body: string) => void;
   onDeleteComment: (commentId: string) => void;
+  onAddPhoto?: (
+    taskId: string,
+    file: File,
+  ) => Promise<{ ok: true } | { ok: false; error: string }>;
+  onDeletePhoto?: (photoId: string) => void;
 }
 
 function formatCommentTime(timestamp: number): string {
@@ -36,6 +45,10 @@ export function TaskCommentsDrawer({
   open,
   task,
   comments,
+  photos = [],
+  photoUrls = {},
+  syncingPhotoIds,
+  peerCount = 0,
   displayName,
   defaultDisplayName,
   deviceId,
@@ -48,15 +61,59 @@ export function TaskCommentsDrawer({
   onRandomizeDisplayName,
   onAddComment,
   onDeleteComment,
+  onAddPhoto,
+  onDeletePhoto,
 }: TaskCommentsDrawerProps) {
   const [body, setBody] = useState('');
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
+  const [confirmDeletePhotoId, setConfirmDeletePhotoId] = useState<string | null>(null);
+  const [photoError, setPhotoError] = useState<string | null>(null);
+  const [addingPhoto, setAddingPhoto] = useState(false);
+  const [lightboxPhotoId, setLightboxPhotoId] = useState<string | null>(null);
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   useEffect(() => {
     if (!open) {
       setConfirmDeleteId(null);
+      setConfirmDeletePhotoId(null);
+      setPhotoError(null);
+      setLightboxPhotoId(null);
     }
   }, [open]);
+
+  useEffect(() => {
+    if (!lightboxPhotoId) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.stopPropagation();
+        setLightboxPhotoId(null);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown, true);
+    return () => window.removeEventListener('keydown', onKeyDown, true);
+  }, [lightboxPhotoId]);
+
+  const handlePhotoSelect = async (e: ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file || !task || !onAddPhoto) return;
+    setPhotoError(null);
+    setAddingPhoto(true);
+    try {
+      const result = await onAddPhoto(task.id, file);
+      if (!result.ok) {
+        setPhotoError(result.error);
+      }
+    } finally {
+      setAddingPhoto(false);
+    }
+  };
+
+  const lightboxPhoto =
+    lightboxPhotoId !== null
+      ? (photos.find((p) => p.id === lightboxPhotoId) ?? null)
+      : null;
+  const lightboxUrl = lightboxPhoto ? photoUrls[lightboxPhoto.id] : undefined;
 
   const handleClose = () => {
     onCommitDisplayName();
@@ -169,6 +226,153 @@ export function TaskCommentsDrawer({
             onDismiss={onDismissUndo}
           />
 
+          {onAddPhoto && (
+            <div className="panel-section">
+              <div className="photo-section-header">
+                <span className="section-label">
+                  {photos.length > 0 ? `Photos (${photos.length})` : 'Photos'}
+                </span>
+                <input
+                  ref={fileInputRef}
+                  type="file"
+                  accept="image/*"
+                  className="sr-only"
+                  aria-label="Choose photo"
+                  onChange={(e) => void handlePhotoSelect(e)}
+                />
+                <button
+                  type="button"
+                  className="text-action"
+                  disabled={addingPhoto}
+                  onClick={() => fileInputRef.current?.click()}
+                >
+                  {addingPhoto ? 'Adding…' : '+ Add photo'}
+                </button>
+              </div>
+              {photoError && <p className="error-text">{photoError}</p>}
+              {photos.length > 0 && (
+                <ul className="photo-grid">
+                  {photos.map((photo) => {
+                    const url = photoUrls[photo.id];
+                    const isOwn = photo.deviceId === deviceId;
+                    const authorLabel =
+                      (isOwn && trimmedLiveDisplayName) ||
+                      photo.author ||
+                      (isOwn ? defaultDisplayName : 'Peer');
+                    const isSyncing =
+                      !url && (Boolean(syncingPhotoIds?.has(photo.id)) || peerCount > 0);
+                    const isConfirming = confirmDeletePhotoId === photo.id;
+                    return (
+                      <li key={photo.id} className="photo-card">
+                        {url ? (
+                          <button
+                            type="button"
+                            className="photo-thumb-btn"
+                            onClick={() => setLightboxPhotoId(photo.id)}
+                            aria-label={`View photo by ${authorLabel}`}
+                          >
+                            <img
+                              className="photo-thumb-img"
+                              src={url}
+                              alt={`Photo on ${task.title}`}
+                              loading="lazy"
+                            />
+                          </button>
+                        ) : (
+                          <div className="photo-placeholder" role="status">
+                            <svg
+                              width="20"
+                              height="20"
+                              viewBox="0 0 16 16"
+                              fill="none"
+                              aria-hidden="true"
+                            >
+                              <rect
+                                x="2.25"
+                                y="3"
+                                width="11.5"
+                                height="10"
+                                rx="1.75"
+                                stroke="currentColor"
+                                strokeWidth="1.4"
+                              />
+                              <circle cx="5.75" cy="6.25" r="1.1" fill="currentColor" />
+                              <path
+                                d="M2.75 11.25 6 8.25l2.5 2.25 1.75-1.6 3 2.6"
+                                stroke="currentColor"
+                                strokeWidth="1.4"
+                                strokeLinecap="round"
+                                strokeLinejoin="round"
+                              />
+                            </svg>
+                            <span className="photo-placeholder-label">
+                              {isSyncing ? 'Syncing…' : 'Waiting for peer'}
+                            </span>
+                          </div>
+                        )}
+                        <div className="photo-card-footer">
+                          <span className="photo-card-meta">
+                            {authorLabel}
+                            {photo.createdAt > 0
+                              ? ` · ${formatCommentTime(photo.createdAt)}`
+                              : ''}
+                          </span>
+                          {onDeletePhoto && (
+                            <button
+                              type="button"
+                              className="photo-delete-btn"
+                              onClick={() =>
+                                setConfirmDeletePhotoId((prev) =>
+                                  prev === photo.id ? null : photo.id,
+                                )
+                              }
+                              aria-label="Delete photo"
+                              aria-expanded={isConfirming}
+                            >
+                              ×
+                            </button>
+                          )}
+                        </div>
+                        {isConfirming && onDeletePhoto && (
+                          <div
+                            className="inline-confirm"
+                            role="group"
+                            aria-label="Confirm deleting photo"
+                          >
+                            <span className="inline-confirm-text">Delete?</span>
+                            <div className="inline-confirm-actions">
+                              <button
+                                type="button"
+                                className="text-action"
+                                onClick={() => setConfirmDeletePhotoId(null)}
+                              >
+                                Cancel
+                              </button>
+                              <button
+                                type="button"
+                                className="text-action text-action--danger"
+                                aria-label="Confirm delete photo"
+                                onClick={() => {
+                                  setConfirmDeletePhotoId(null);
+                                  if (lightboxPhotoId === photo.id) {
+                                    setLightboxPhotoId(null);
+                                  }
+                                  onDeletePhoto(photo.id);
+                                }}
+                              >
+                                Delete
+                              </button>
+                            </div>
+                          </div>
+                        )}
+                      </li>
+                    );
+                  })}
+                </ul>
+              )}
+            </div>
+          )}
+
           <div className="panel-section">
             {comments.length > 0 ? (
               <ul className="comment-list">
@@ -269,6 +473,42 @@ export function TaskCommentsDrawer({
               Send
             </button>
           </form>
+
+          {lightboxPhoto && lightboxUrl && (
+            <div
+              className="photo-lightbox-backdrop"
+              role="dialog"
+              aria-modal="true"
+              aria-label="Photo preview"
+              onClick={() => setLightboxPhotoId(null)}
+            >
+              <div
+                className="photo-lightbox-panel"
+                onClick={(e) => e.stopPropagation()}
+              >
+                <img
+                  className="photo-lightbox-img"
+                  src={lightboxUrl}
+                  alt={`Photo on ${task.title}`}
+                />
+                <div className="photo-lightbox-bar">
+                  <span className="photo-lightbox-meta">
+                    {lightboxPhoto.author || 'Peer'}
+                    {lightboxPhoto.createdAt > 0
+                      ? ` · ${formatCommentTime(lightboxPhoto.createdAt)}`
+                      : ''}
+                  </span>
+                  <button
+                    type="button"
+                    className="btn-secondary btn-inline"
+                    onClick={() => setLightboxPhotoId(null)}
+                  >
+                    Close
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
         </>
       )}
     </Drawer>

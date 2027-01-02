@@ -30,22 +30,45 @@ export interface CommentItem {
   createdAt: number;
 }
 
+export interface PhotoItem {
+  id: string;
+  taskId: string;
+  mimeType: string;
+  width: number;
+  height: number;
+  size: number;
+  author: string;
+  deviceId: string;
+  createdAt: number;
+}
+
 export interface ListSnapshot {
   title: string;
   sections: SectionItem[];
   tasks: TaskItem[];
   comments: CommentItem[];
+  photos: PhotoItem[];
 }
 
 export interface DeletedTasksSnapshot {
   tasks: TaskItem[];
   comments: CommentItem[];
+  photos: PhotoItem[];
 }
 
 export interface DeletedSectionSnapshot {
   section: SectionItem;
   taskIds: string[];
 }
+
+export interface HistoryState {
+  canUndo: boolean;
+  canRedo: boolean;
+  undoLabel: string | null;
+  redoLabel: string | null;
+}
+
+const MAX_UNDO_STACK_SIZE = 100;
 
 export const DEFAULT_LIST_TITLE = 'Untitled list';
 
@@ -67,7 +90,13 @@ export class ListDoc {
   readonly sections: Y.Map<Y.Map<unknown>>;
   readonly tasks: Y.Map<Y.Map<unknown>>;
   readonly comments: Y.Map<Y.Map<unknown>>;
+  readonly photos: Y.Map<Y.Map<unknown>>;
   readonly authors: Y.Map<unknown>;
+  readonly undoManager: Y.UndoManager;
+
+  private pendingUndoLabel: string | null = null;
+  private pendingRedoLabel: string | null = null;
+  private readonly historyListeners = new Set<(state: HistoryState) => void>();
 
   constructor(doc?: Y.Doc) {
     this.doc = doc ?? new Y.Doc();
@@ -75,7 +104,119 @@ export class ListDoc {
     this.sections = this.doc.getMap<Y.Map<unknown>>('sections');
     this.tasks = this.doc.getMap<Y.Map<unknown>>('tasks');
     this.comments = this.doc.getMap<Y.Map<unknown>>('comments');
+    this.photos = this.doc.getMap<Y.Map<unknown>>('photos');
     this.authors = this.doc.getMap<unknown>('authors');
+    this.undoManager = new Y.UndoManager(
+      [this.meta, this.sections, this.tasks, this.comments, this.photos],
+      {
+        captureTimeout: 0,
+        trackedOrigins: new Set([null]),
+      },
+    );
+
+    this.undoManager.on(
+      'stack-item-added',
+      (event: { stackItem: { meta: Map<unknown, unknown> }; type: 'undo' | 'redo' }) => {
+        if (event.type === 'undo' && this.pendingUndoLabel) {
+          event.stackItem.meta.set('label', this.pendingUndoLabel);
+        } else if (event.type === 'redo' && this.pendingRedoLabel) {
+          event.stackItem.meta.set('label', this.pendingRedoLabel);
+        }
+        if (this.undoManager.undoStack.length > MAX_UNDO_STACK_SIZE) {
+          this.undoManager.undoStack.shift();
+        }
+        this.emitHistoryChange();
+      },
+    );
+    this.undoManager.on('stack-item-popped', () => {
+      this.emitHistoryChange();
+    });
+    this.undoManager.on('stack-cleared', () => {
+      this.emitHistoryChange();
+    });
+  }
+
+  private transactWithLabel(label: string, fn: () => void): void {
+    this.pendingUndoLabel = label;
+    try {
+      this.doc.transact(fn, null);
+    } finally {
+      this.pendingUndoLabel = null;
+    }
+  }
+
+  private emitHistoryChange(): void {
+    if (this.historyListeners.size === 0) return;
+    const state = this.getHistoryState();
+    for (const listener of this.historyListeners) {
+      listener(state);
+    }
+  }
+
+  getHistoryState(): HistoryState {
+    const topUndo =
+      this.undoManager.undoStack[this.undoManager.undoStack.length - 1];
+    const topRedo =
+      this.undoManager.redoStack[this.undoManager.redoStack.length - 1];
+    const undoLabel =
+      topUndo && typeof topUndo.meta.get('label') === 'string'
+        ? (topUndo.meta.get('label') as string)
+        : null;
+    const redoLabel =
+      topRedo && typeof topRedo.meta.get('label') === 'string'
+        ? (topRedo.meta.get('label') as string)
+        : null;
+    return {
+      canUndo: this.undoManager.undoStack.length > 0,
+      canRedo: this.undoManager.redoStack.length > 0,
+      undoLabel,
+      redoLabel,
+    };
+  }
+
+  onHistoryChange(listener: (state: HistoryState) => void): () => void {
+    this.historyListeners.add(listener);
+    return () => {
+      this.historyListeners.delete(listener);
+    };
+  }
+
+  undo(): { undone: boolean; label: string | null } {
+    const top =
+      this.undoManager.undoStack[this.undoManager.undoStack.length - 1];
+    if (!top) return { undone: false, label: null };
+    const label =
+      typeof top.meta.get('label') === 'string'
+        ? (top.meta.get('label') as string)
+        : null;
+    this.pendingRedoLabel = label;
+    try {
+      const result = this.undoManager.undo();
+      return { undone: result !== null, label: result !== null ? label : null };
+    } finally {
+      this.pendingRedoLabel = null;
+    }
+  }
+
+  redo(): { redone: boolean; label: string | null } {
+    const top =
+      this.undoManager.redoStack[this.undoManager.redoStack.length - 1];
+    if (!top) return { redone: false, label: null };
+    const label =
+      typeof top.meta.get('label') === 'string'
+        ? (top.meta.get('label') as string)
+        : null;
+    this.pendingUndoLabel = label;
+    try {
+      const result = this.undoManager.redo();
+      return { redone: result !== null, label: result !== null ? label : null };
+    } finally {
+      this.pendingUndoLabel = null;
+    }
+  }
+
+  clearHistory(): void {
+    this.undoManager.clear();
   }
 
   getTitle(): string {
@@ -87,11 +228,12 @@ export class ListDoc {
   }
 
   setTitle(title: string): void {
+    if (this.meta.get('title') === title) return;
     const now = Date.now();
-    this.doc.transact(() => {
+    this.transactWithLabel('Renamed list', () => {
       this.meta.set('title', title);
       this.meta.set('updatedAt', now);
-    }, null);
+    });
   }
 
   getSections(): SectionItem[] {
@@ -140,13 +282,13 @@ export class ListDoc {
       createdAt: Date.now(),
     };
 
-    this.doc.transact(() => {
+    this.transactWithLabel(`Added section "${section.title}"`, () => {
       const sectionMap = new Y.Map<unknown>();
       sectionMap.set('title', section.title);
       sectionMap.set('order', section.order);
       sectionMap.set('createdAt', section.createdAt);
       this.sections.set(sectionId, sectionMap);
-    }, null);
+    });
 
     return section;
   }
@@ -155,9 +297,14 @@ export class ListDoc {
     const trimmed = title.trim();
     const sectionMap = this.sections.get(id);
     if (!sectionMap || !trimmed) return false;
-    this.doc.transact(() => {
-      sectionMap.set('title', trimmed);
-    }, null);
+    const prevTitle = readString(sectionMap.get('title'), '').trim();
+    if (prevTitle === trimmed) return false;
+    this.transactWithLabel(
+      prevTitle ? `Renamed section "${prevTitle}"` : `Renamed section "${trimmed}"`,
+      () => {
+        sectionMap.set('title', trimmed);
+      },
+    );
     return true;
   }
 
@@ -184,7 +331,7 @@ export class ListDoc {
     const prev = withoutMoving[targetIndex - 1];
     const next = withoutMoving[targetIndex + 1];
 
-    this.doc.transact(() => {
+    this.transactWithLabel(`Moved section "${moving.title}"`, () => {
       if (!prev && next) {
         this.sections.get(id)?.set('order', next.order - 1000);
       } else if (prev && !next) {
@@ -198,21 +345,26 @@ export class ListDoc {
           });
         }
       }
-    }, null);
+    });
 
     return true;
   }
 
   deleteSection(id: string): boolean {
-    if (!this.sections.has(id)) return false;
-    this.doc.transact(() => {
-      this.sections.delete(id);
-      this.tasks.forEach((taskMap) => {
-        if (taskMap.get('sectionId') === id) {
-          taskMap.set('sectionId', null);
-        }
-      });
-    }, null);
+    const sectionMap = this.sections.get(id);
+    if (!sectionMap) return false;
+    const sectionTitle = readString(sectionMap.get('title'), '').trim();
+    this.transactWithLabel(
+      sectionTitle ? `Deleted section "${sectionTitle}"` : 'Deleted section',
+      () => {
+        this.sections.delete(id);
+        this.tasks.forEach((taskMap) => {
+          if (taskMap.get('sectionId') === id) {
+            taskMap.set('sectionId', null);
+          }
+        });
+      },
+    );
     return true;
   }
 
@@ -300,7 +452,7 @@ export class ListDoc {
       updatedAt: now,
     };
 
-    this.doc.transact(() => {
+    this.transactWithLabel(`Added "${task.title}"`, () => {
       const taskMap = new Y.Map<unknown>();
       taskMap.set('title', task.title);
       taskMap.set('completed', task.completed);
@@ -318,7 +470,7 @@ export class ListDoc {
       if (deviceId && author) {
         this.authors.set(deviceId, author);
       }
-    }, null);
+    });
 
     return task;
   }
@@ -374,7 +526,12 @@ export class ListDoc {
       (deviceId ? deriveHandleFromId(deviceId) : '');
     const created: TaskItem[] = [];
 
-    this.doc.transact(() => {
+    const addTasksLabel =
+      cleaned.length === 1
+        ? `Added "${cleaned[0].title}"`
+        : `Added ${cleaned.length} items`;
+
+    this.transactWithLabel(addTasksLabel, () => {
       cleaned.forEach((item, index) => {
         let resolvedSectionId: string | null = null;
         if (item.sectionTitle) {
@@ -434,7 +591,7 @@ export class ListDoc {
       if (deviceId && author) {
         this.authors.set(deviceId, author);
       }
-    }, null);
+    });
 
     return created;
   }
@@ -443,10 +600,20 @@ export class ListDoc {
     const taskMap = this.tasks.get(id);
     if (!taskMap) return false;
     if (sectionId !== null && !this.sections.has(sectionId)) return false;
-    this.doc.transact(() => {
-      taskMap.set('sectionId', sectionId);
-      taskMap.set('updatedAt', Date.now());
-    }, null);
+    const rawCurrent = taskMap.get('sectionId');
+    const currentSectionId =
+      typeof rawCurrent === 'string' && this.sections.has(rawCurrent)
+        ? rawCurrent
+        : null;
+    if (currentSectionId === sectionId) return false;
+    const taskTitle = readString(taskMap.get('title'), '');
+    this.transactWithLabel(
+      taskTitle ? `Moved "${taskTitle}"` : 'Moved item',
+      () => {
+        taskMap.set('sectionId', sectionId);
+        taskMap.set('updatedAt', Date.now());
+      },
+    );
     return true;
   }
 
@@ -491,27 +658,30 @@ export class ListDoc {
         next.order! - prev.order! <= 0.001);
 
     const now = Date.now();
-    this.doc.transact(() => {
-      if (moving.sectionId !== targetSectionId) {
-        taskMap.set('sectionId', targetSectionId);
-      }
-      if (needsRebalance) {
-        const reordered = [...siblings];
-        reordered.splice(clampedIndex, 0, moving);
-        reordered.forEach((item, i) => {
-          this.tasks.get(item.id)?.set('order', (i + 1) * 1000);
-        });
-      } else if (!prev && !next) {
-        taskMap.set('order', 1000);
-      } else if (!prev && next) {
-        taskMap.set('order', next.order! - 1000);
-      } else if (prev && !next) {
-        taskMap.set('order', prev.order! + 1000);
-      } else if (prev && next) {
-        taskMap.set('order', (prev.order! + next.order!) / 2);
-      }
-      taskMap.set('updatedAt', now);
-    }, null);
+    this.transactWithLabel(
+      moving.title ? `Moved "${moving.title}"` : 'Moved item',
+      () => {
+        if (moving.sectionId !== targetSectionId) {
+          taskMap.set('sectionId', targetSectionId);
+        }
+        if (needsRebalance) {
+          const reordered = [...siblings];
+          reordered.splice(clampedIndex, 0, moving);
+          reordered.forEach((item, i) => {
+            this.tasks.get(item.id)?.set('order', (i + 1) * 1000);
+          });
+        } else if (!prev && !next) {
+          taskMap.set('order', 1000);
+        } else if (!prev && next) {
+          taskMap.set('order', next.order! - 1000);
+        } else if (prev && !next) {
+          taskMap.set('order', prev.order! + 1000);
+        } else if (prev && next) {
+          taskMap.set('order', (prev.order! + next.order!) / 2);
+        }
+        taskMap.set('updatedAt', now);
+      },
+    );
 
     return true;
   }
@@ -519,11 +689,16 @@ export class ListDoc {
   renameTask(id: string, title: string): boolean {
     const taskMap = this.tasks.get(id);
     if (!taskMap) return false;
+    const prevTitle = readString(taskMap.get('title'), '');
+    if (prevTitle === title) return false;
     const now = Date.now();
-    this.doc.transact(() => {
-      taskMap.set('title', title);
-      taskMap.set('updatedAt', now);
-    }, null);
+    this.transactWithLabel(
+      prevTitle ? `Edited "${prevTitle}"` : `Edited "${title}"`,
+      () => {
+        taskMap.set('title', title);
+        taskMap.set('updatedAt', now);
+      },
+    );
     return true;
   }
 
@@ -531,22 +706,43 @@ export class ListDoc {
     const taskMap = this.tasks.get(id);
     if (!taskMap) return false;
     const next = !readBoolean(taskMap.get('completed'), false);
+    const title = readString(taskMap.get('title'), '');
     const now = Date.now();
-    this.doc.transact(() => {
-      taskMap.set('completed', next);
-      taskMap.set('updatedAt', now);
-    }, null);
+    this.transactWithLabel(
+      title
+        ? next
+          ? `Completed "${title}"`
+          : `Reopened "${title}"`
+        : next
+          ? 'Completed item'
+          : 'Reopened item',
+      () => {
+        taskMap.set('completed', next);
+        taskMap.set('updatedAt', now);
+      },
+    );
     return true;
   }
 
   setTaskCompleted(id: string, completed: boolean): boolean {
     const taskMap = this.tasks.get(id);
     if (!taskMap) return false;
+    if (readBoolean(taskMap.get('completed'), false) === completed) return false;
+    const title = readString(taskMap.get('title'), '');
     const now = Date.now();
-    this.doc.transact(() => {
-      taskMap.set('completed', completed);
-      taskMap.set('updatedAt', now);
-    }, null);
+    this.transactWithLabel(
+      title
+        ? completed
+          ? `Completed "${title}"`
+          : `Reopened "${title}"`
+        : completed
+          ? 'Completed item'
+          : 'Reopened item',
+      () => {
+        taskMap.set('completed', completed);
+        taskMap.set('updatedAt', now);
+      },
+    );
     return true;
   }
 
@@ -564,12 +760,30 @@ export class ListDoc {
     }
   }
 
+  private removePhotosForTaskIds(taskIds: Set<string>): void {
+    if (taskIds.size === 0) return;
+    const photoIdsToDelete: string[] = [];
+    this.photos.forEach((photoMap, photoId) => {
+      const taskId = readString(photoMap.get('taskId'), '');
+      if (taskIds.has(taskId)) {
+        photoIdsToDelete.push(photoId);
+      }
+    });
+    for (const photoId of photoIdsToDelete) {
+      this.photos.delete(photoId);
+    }
+  }
+
   deleteTask(id: string): boolean {
-    if (!this.tasks.has(id)) return false;
-    this.doc.transact(() => {
+    const taskMap = this.tasks.get(id);
+    if (!taskMap) return false;
+    const title = readString(taskMap.get('title'), '');
+    const taskIds = new Set([id]);
+    this.transactWithLabel(title ? `Deleted "${title}"` : 'Deleted item', () => {
       this.tasks.delete(id);
-      this.removeCommentsForTaskIds(new Set([id]));
-    }, null);
+      this.removeCommentsForTaskIds(taskIds);
+      this.removePhotosForTaskIds(taskIds);
+    });
     return true;
   }
 
@@ -578,8 +792,9 @@ export class ListDoc {
     const task = this.getTasks().find((t) => t.id === id);
     if (!task) return null;
     const comments = this.getCommentsForTask(id);
+    const photos = this.getPhotosForTask(id);
     this.deleteTask(id);
-    return { tasks: [task], comments };
+    return { tasks: [task], comments, photos };
   }
 
   clearCompleted(sectionId?: string | null): number {
@@ -599,12 +814,17 @@ export class ListDoc {
     if (toRemove.length === 0) return 0;
 
     const removedSet = new Set(toRemove);
-    this.doc.transact(() => {
+    const clearLabel =
+      toRemove.length === 1
+        ? 'Cleared 1 completed item'
+        : `Cleared ${toRemove.length} completed items`;
+    this.transactWithLabel(clearLabel, () => {
       for (const id of toRemove) {
         this.tasks.delete(id);
       }
       this.removeCommentsForTaskIds(removedSet);
-    }, null);
+      this.removePhotosForTaskIds(removedSet);
+    });
     return toRemove.length;
   }
 
@@ -616,8 +836,9 @@ export class ListDoc {
     if (completedTasks.length === 0) return null;
     const removedIds = new Set(completedTasks.map((t) => t.id));
     const removedComments = this.getComments().filter((c) => removedIds.has(c.taskId));
+    const removedPhotos = this.getPhotos().filter((p) => removedIds.has(p.taskId));
     this.clearCompleted(sectionId);
-    return { tasks: completedTasks, comments: removedComments };
+    return { tasks: completedTasks, comments: removedComments, photos: removedPhotos };
   }
 
   restoreDeleted(snapshot: DeletedTasksSnapshot): number {
@@ -655,6 +876,20 @@ export class ListDoc {
         commentMap.set('createdAt', comment.createdAt);
         this.comments.set(comment.id, commentMap);
       }
+
+      for (const photo of snapshot.photos ?? []) {
+        if (!this.tasks.has(photo.taskId)) continue;
+        const photoMap = new Y.Map<unknown>();
+        photoMap.set('taskId', photo.taskId);
+        photoMap.set('mimeType', photo.mimeType);
+        photoMap.set('width', photo.width);
+        photoMap.set('height', photo.height);
+        photoMap.set('size', photo.size);
+        photoMap.set('author', photo.author);
+        photoMap.set('deviceId', photo.deviceId);
+        photoMap.set('createdAt', photo.createdAt);
+        this.photos.set(photo.id, photoMap);
+      }
     }, null);
 
     return snapshot.tasks.length;
@@ -672,6 +907,12 @@ export class ListDoc {
     if (found) return true;
     this.comments.forEach((commentMap) => {
       if (!found && readString(commentMap.get('deviceId'), '') === deviceId) {
+        found = true;
+      }
+    });
+    if (found) return true;
+    this.photos.forEach((photoMap) => {
+      if (!found && readString(photoMap.get('deviceId'), '') === deviceId) {
         found = true;
       }
     });
@@ -710,7 +951,7 @@ export class ListDoc {
       createdAt: Date.now(),
     };
 
-    this.doc.transact(() => {
+    this.transactWithLabel('Added comment', () => {
       const commentMap = new Y.Map<unknown>();
       commentMap.set('taskId', comment.taskId);
       commentMap.set('body', comment.body);
@@ -721,16 +962,16 @@ export class ListDoc {
       if (deviceId && author) {
         this.authors.set(deviceId, author);
       }
-    }, null);
+    });
 
     return comment;
   }
 
   deleteComment(commentId: string): boolean {
     if (!this.comments.has(commentId)) return false;
-    this.doc.transact(() => {
+    this.transactWithLabel('Deleted comment', () => {
       this.comments.delete(commentId);
-    }, null);
+    });
     return true;
   }
 
@@ -779,6 +1020,120 @@ export class ListDoc {
 
   getCommentsForTask(taskId: string): CommentItem[] {
     return this.getComments().filter((c) => c.taskId === taskId);
+  }
+
+  addPhoto(
+    taskId: string,
+    meta: {
+      id?: string;
+      mimeType: string;
+      width: number;
+      height: number;
+      size: number;
+      author?: string;
+      deviceId?: string;
+    },
+  ): PhotoItem | null {
+    if (!this.tasks.has(taskId)) return null;
+    const mimeType = meta.mimeType.trim();
+    if (!mimeType) return null;
+
+    const deviceId = meta.deviceId ?? '';
+    const author =
+      (meta.author ?? '').trim() || (deviceId ? deriveHandleFromId(deviceId) : '');
+    const photoId = meta.id ?? crypto.randomUUID();
+    const photo: PhotoItem = {
+      id: photoId,
+      taskId,
+      mimeType,
+      width: Math.max(0, Math.round(meta.width)),
+      height: Math.max(0, Math.round(meta.height)),
+      size: Math.max(0, Math.round(meta.size)),
+      author,
+      deviceId,
+      createdAt: Date.now(),
+    };
+
+    this.transactWithLabel('Added photo', () => {
+      const photoMap = new Y.Map<unknown>();
+      photoMap.set('taskId', photo.taskId);
+      photoMap.set('mimeType', photo.mimeType);
+      photoMap.set('width', photo.width);
+      photoMap.set('height', photo.height);
+      photoMap.set('size', photo.size);
+      photoMap.set('author', photo.author);
+      photoMap.set('deviceId', photo.deviceId);
+      photoMap.set('createdAt', photo.createdAt);
+      this.photos.set(photoId, photoMap);
+      if (deviceId && author) {
+        this.authors.set(deviceId, author);
+      }
+    });
+
+    return photo;
+  }
+
+  deletePhoto(photoId: string): boolean {
+    if (!this.photos.has(photoId)) return false;
+    this.transactWithLabel('Deleted photo', () => {
+      this.photos.delete(photoId);
+    });
+    return true;
+  }
+
+  restorePhoto(photo: PhotoItem): boolean {
+    if (!this.tasks.has(photo.taskId) || this.photos.has(photo.id)) {
+      return false;
+    }
+    this.doc.transact(() => {
+      const photoMap = new Y.Map<unknown>();
+      photoMap.set('taskId', photo.taskId);
+      photoMap.set('mimeType', photo.mimeType);
+      photoMap.set('width', photo.width);
+      photoMap.set('height', photo.height);
+      photoMap.set('size', photo.size);
+      photoMap.set('author', photo.author);
+      photoMap.set('deviceId', photo.deviceId);
+      photoMap.set('createdAt', photo.createdAt);
+      this.photos.set(photo.id, photoMap);
+    }, null);
+    return true;
+  }
+
+  getPhotos(): PhotoItem[] {
+    const items: PhotoItem[] = [];
+    this.photos.forEach((photoMap, id) => {
+      const taskId = readString(photoMap.get('taskId'), '');
+      if (!taskId || !this.tasks.has(taskId)) return;
+      const mimeType = readString(photoMap.get('mimeType'), '');
+      if (!mimeType) return;
+      const deviceId = readString(photoMap.get('deviceId'), '');
+      const liveAuthor = deviceId ? readString(this.authors.get(deviceId), '').trim() : '';
+      const storedAuthor = readString(photoMap.get('author'), '').trim();
+      const author = liveAuthor || storedAuthor || (deviceId ? deriveHandleFromId(deviceId) : '');
+      items.push({
+        id,
+        taskId,
+        mimeType,
+        width: readNumber(photoMap.get('width'), 0),
+        height: readNumber(photoMap.get('height'), 0),
+        size: readNumber(photoMap.get('size'), 0),
+        author,
+        deviceId,
+        createdAt: readNumber(photoMap.get('createdAt'), 0),
+      });
+    });
+
+    items.sort((a, b) => {
+      if (a.createdAt !== b.createdAt) return a.createdAt - b.createdAt;
+      return a.id.localeCompare(b.id);
+    });
+
+    return items;
+  }
+
+  getPhotosForTask(taskId: string): PhotoItem[] {
+    return this.getPhotos().filter((p) => p.taskId === taskId);
   }
 
   getTasks(): TaskItem[] {
@@ -843,6 +1198,7 @@ export class ListDoc {
       sections: this.getSections(),
       tasks: this.getTasks(),
       comments: this.getComments(),
+      photos: this.getPhotos(),
     };
   }
 
@@ -855,6 +1211,8 @@ export class ListDoc {
   }
 
   destroy(): void {
+    this.historyListeners.clear();
+    this.undoManager.destroy();
     this.doc.destroy();
   }
 }

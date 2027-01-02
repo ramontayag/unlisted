@@ -1037,4 +1037,66 @@ describe('Unlisted App UI', () => {
       expect(within(reopenedDialog).queryByRole('button', { name: /Recently removed/i })).toBeNull();
     });
   });
+
+  it('supports undoing and redoing accidental task edits via header button, keyboard, and shake to undo', async () => {
+    Object.defineProperty(window, 'DeviceMotionEvent', {
+      configurable: true,
+      writable: true,
+      value: class FakeDeviceMotionEvent extends Event {},
+    });
+
+    render(<App />);
+    await waitFor(async () => {
+      expect(window.location.hash).toMatch(/^#[A-Za-z0-9_-]{43}$/);
+      expect(await getAllLists()).toHaveLength(1);
+    });
+
+    // Add a task
+    const input = screen.getByPlaceholderText('Add an item…');
+    fireEvent.change(input, { target: { value: 'Buy oat milk' } });
+    fireEvent.submit(input.closest('form')!);
+    expect(await screen.findByText('Buy oat milk')).toBeTruthy();
+
+    // Edit the task by accident
+    fireEvent.click(screen.getByText('Buy oat milk'));
+    const editInput = (await screen.findByLabelText('Edit "Buy oat milk"')) as HTMLInputElement;
+    fireEvent.change(editInput, { target: { value: 'oops typo' } });
+    fireEvent.keyDown(editInput, { key: 'Enter' });
+    expect(await screen.findByText('oops typo')).toBeTruthy();
+
+    // Header Undo button reflects what the task used to have
+    const headerUndoBtn = screen.getByLabelText('Undo: Edited "Buy oat milk"');
+    fireEvent.click(headerUndoBtn);
+    expect(await screen.findByText('Buy oat milk')).toBeTruthy();
+
+    // Redo toast appears and lets the user reapply the edit
+    expect(await screen.findByText('Undid: Edited "Buy oat milk"')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Redo' }));
+    expect(await screen.findByText('oops typo')).toBeTruthy();
+
+    // Cmd/Ctrl+Z undoes and Cmd/Ctrl+Shift+Z redoes
+    fireEvent.keyDown(window, { key: 'z', metaKey: true });
+    expect(await screen.findByText('Buy oat milk')).toBeTruthy();
+    fireEvent.keyDown(window, { key: 'z', metaKey: true, shiftKey: true });
+    expect(await screen.findByText('oops typo')).toBeTruthy();
+
+    // Shake to undo opens confirmation dialog showing previous task text
+    const emitPeak = (x: number) => {
+      const event = new Event('devicemotion') as DeviceMotionEvent;
+      Object.defineProperty(event, 'acceleration', {
+        configurable: true,
+        value: { x, y: 0, z: 0 },
+      });
+      window.dispatchEvent(event);
+    };
+    emitPeak(22);
+    await new Promise((r) => setTimeout(r, 100));
+    emitPeak(-22);
+
+    const shakeDialog = await screen.findByRole('alertdialog', { name: 'Undo' });
+    expect(within(shakeDialog).getByText('Edited "Buy oat milk"')).toBeTruthy();
+    fireEvent.click(within(shakeDialog).getByRole('button', { name: 'Undo' }));
+    expect(await screen.findByText('Buy oat milk')).toBeTruthy();
+    expect(screen.queryByRole('alertdialog')).toBeNull();
+  });
 });

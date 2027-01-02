@@ -4,6 +4,7 @@ const DEVICE_ID_KEY = 'unlisted:deviceId';
 const RELAY_URLS_KEY = 'unlisted:relayUrls';
 const DISPLAY_NAME_KEY = 'unlisted:displayName';
 const NOTIFICATIONS_ENABLED_KEY = 'unlisted:notificationsEnabled';
+const SHAKE_TO_UNDO_ENABLED_KEY = 'unlisted:shakeToUndoEnabled';
 
 export const DEFAULT_PUBLIC_RELAYS: readonly string[] = [
   'wss://relay.damus.io',
@@ -141,6 +142,25 @@ export function loadNotificationsEnabled(): boolean {
 export function saveNotificationsEnabled(enabled: boolean): void {
   try {
     localStorage.setItem(NOTIFICATIONS_ENABLED_KEY, enabled ? 'true' : 'false');
+  } catch {
+    // Ignore storage errors
+  }
+}
+
+export function loadShakeToUndoEnabled(defaultValue: boolean): boolean {
+  try {
+    const raw = localStorage.getItem(SHAKE_TO_UNDO_ENABLED_KEY);
+    if (raw === 'true') return true;
+    if (raw === 'false') return false;
+    return defaultValue;
+  } catch {
+    return defaultValue;
+  }
+}
+
+export function saveShakeToUndoEnabled(enabled: boolean): void {
+  try {
+    localStorage.setItem(SHAKE_TO_UNDO_ENABLED_KEY, enabled ? 'true' : 'false');
   } catch {
     // Ignore storage errors
   }

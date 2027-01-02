@@ -41,6 +41,7 @@ export function describeRemoteChanges(
 ): NotificationSummary | null {
   const prevTasks = new Map(prev.tasks.map((t) => [t.id, t]));
   const prevCommentIds = new Set(prev.comments.map((c) => c.id));
+  const prevPhotoIds = new Set((prev.photos ?? []).map((p) => p.id));
   const nextTasks = new Map(next.tasks.map((t) => [t.id, t]));
 
   const addedTasks = next.tasks.filter((t) => !prevTasks.has(t.id));
@@ -51,8 +52,15 @@ export function describeRemoteChanges(
   const newRemoteComments = next.comments.filter(
     (c) => !prevCommentIds.has(c.id) && c.deviceId !== ownDeviceId,
   );
+  const newRemotePhotos = (next.photos ?? []).filter(
+    (p) => !prevPhotoIds.has(p.id) && p.deviceId !== ownDeviceId,
+  );
 
-  const total = addedTasks.length + completedTasks.length + newRemoteComments.length;
+  const total =
+    addedTasks.length +
+    completedTasks.length +
+    newRemoteComments.length +
+    newRemotePhotos.length;
   if (total === 0) return null;
 
   const listTitle = next.title || 'Unlisted';
@@ -75,6 +83,19 @@ export function describeRemoteChanges(
     return {
       title,
       body: `${taskTitle}: ${comment.body}`,
+      tag,
+    };
+  }
+
+  if (newRemotePhotos.length === 1) {
+    const photo = newRemotePhotos[0];
+    const taskTitle = nextTasks.get(photo.taskId)?.title ?? 'Item';
+    const title = photo.author
+      ? `${photo.author} added a photo`
+      : `New photo · ${listTitle}`;
+    return {
+      title,
+      body: taskTitle,
       tag,
     };
   }

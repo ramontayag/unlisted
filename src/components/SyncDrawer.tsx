@@ -1,4 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react';
+import type { MotionPermissionState } from '../state/useShakeToUndo';
 import type { StoragePersistenceStatus } from '../storage/persist';
 import { SUGGESTED_PUBLIC_RELAYS } from '../storage/settings';
 import type { RelayStatus } from '../sync/types';
@@ -15,11 +16,15 @@ export interface SyncDrawerProps {
   notificationsSupported: boolean;
   notificationPermission: NotificationPermission | 'unsupported';
   notificationsEnabled: boolean;
+  shakeSupported: boolean;
+  shakeToUndoEnabled: boolean;
+  motionPermission: MotionPermissionState;
   undoLabel: string | null;
   onUndoRemoveRelay: () => void;
   onDismissUndo: () => void;
   onClose: () => void;
   onToggleNotifications: () => Promise<void>;
+  onToggleShakeToUndo: () => Promise<void>;
   onSendTestNotification: () => Promise<boolean>;
   onAddRelay: (input: string) => { ok: true } | { ok: false; error: string };
   onUpdateRelay: (
@@ -51,11 +56,15 @@ export function SyncDrawer({
   notificationsSupported,
   notificationPermission,
   notificationsEnabled,
+  shakeSupported,
+  shakeToUndoEnabled,
+  motionPermission,
   undoLabel,
   onUndoRemoveRelay,
   onDismissUndo,
   onClose,
   onToggleNotifications,
+  onToggleShakeToUndo,
   onSendTestNotification,
   onAddRelay,
   onUpdateRelay,
@@ -215,6 +224,24 @@ export function SyncDrawer({
               <span className="notif-switch-thumb" aria-hidden="true" />
             </button>
           </div>
+          {shakeSupported && (
+            <div className="status-summary-row">
+              <span className="status-summary-key">Shake to undo</span>
+              <button
+                type="button"
+                role="switch"
+                aria-checked={shakeToUndoEnabled}
+                aria-label="Shake to undo"
+                className={`notif-switch${shakeToUndoEnabled ? ' notif-switch--on' : ''}`}
+                disabled={motionPermission === 'denied'}
+                onClick={() => {
+                  void onToggleShakeToUndo();
+                }}
+              >
+                <span className="notif-switch-thumb" aria-hidden="true" />
+              </button>
+            </div>
+          )}
         </div>
         {notificationsEnabled && (
           <button
@@ -237,6 +264,11 @@ export function SyncDrawer({
         {notificationsSupported && notificationPermission === 'denied' && (
           <p className="helper-text">
             Notifications are blocked in your browser settings.
+          </p>
+        )}
+        {shakeSupported && motionPermission === 'denied' && (
+          <p className="helper-text">
+            Motion access is blocked in your browser settings.
           </p>
         )}
       </div>

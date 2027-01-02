@@ -10,12 +10,13 @@ import {
   DEFAULT_LIST_TITLE,
   ListDoc,
   type CommentItem,
-  type DeletedSectionSnapshot,
-  type DeletedTasksSnapshot,
+  type HistoryState,
   type ListSnapshot,
+  type PhotoItem,
   type SectionItem,
   type TaskItem,
 } from '../crdt/listDoc';
+import { processPhotoFile } from '../media/processPhoto';
 import {
   parseInlineSectionPrefix,
   type ParsedTaskInput,
@@ -44,32 +45,42 @@ import {
   requestStoragePersistence,
   type StoragePersistenceStatus,
 } from '../storage/persist';
+import { deletePhotoBlobsForList, getPhotoBlob } from '../storage/photoStore';
 import { deriveHandleFromId } from '../storage/handles';
 import {
   getOrCreateDeviceId,
   getOrCreateDisplayName,
   loadNotificationsEnabled,
   loadRelayUrls,
+  loadShakeToUndoEnabled,
   rollDisplayName,
   saveDisplayName,
   saveNotificationsEnabled,
   saveRelayUrls,
+  saveShakeToUndoEnabled,
   validateRelayUrl,
 } from '../storage/settings';
+import {
+  isShakeSupported,
+  needsMotionPermission,
+  requestMotionPermission,
+  type MotionPermissionState,
+} from './useShakeToUndo';
 import { SyncBridge } from '../sync/bridge';
 import { NostrRelayTransport } from '../sync/nostrTransport';
+import { PhotoSyncManager } from '../sync/photoSync';
 import type { RelayStatus } from '../sync/types';
 import { createWebRtcTransport } from '../sync/webrtcTransport';
-
-export type UndoAction =
-  | { kind: 'tasks'; snapshot: DeletedTasksSnapshot }
-  | { kind: 'section'; snapshot: DeletedSectionSnapshot };
 
 export interface UndoEntry {
   id: string;
   listId: string;
   label: string;
-  action: UndoAction;
+}
+
+export interface RedoToastEntry {
+  id: string;
+  label: string;
 }
 
 export interface ListUndoEntry {
@@ -86,6 +97,13 @@ export interface CommentUndoEntry {
   comment: CommentItem;
 }
 
+export interface PhotoUndoEntry {
+  id: string;
+  listId: string;
+  label: string;
+  photo: PhotoItem;
+}
+
 export interface RelayUndoEntry {
   id: string;
   label: string;
@@ -94,6 +112,14 @@ export interface RelayUndoEntry {
 }
 
 const UNDO_TIMEOUT_MS = 8000;
+const REDO_TOAST_TIMEOUT_MS = 5000;
+
+const EMPTY_HISTORY: HistoryState = {
+  canUndo: false,
+  canRedo: false,
+  undoLabel: null,
+  redoLabel: null,
+};
 
 interface ActiveSession {
   listId: string;
@@ -102,6 +128,7 @@ interface ActiveSession {
   persistence: IndexeddbPersistence;
   nostr: NostrRelayTransport;
   bridge: SyncBridge;
+  photoSync: PhotoSyncManager;
   cleanup: () => void;
 }
 
@@ -119,9 +146,20 @@ export function useUnlistedApp() {
   const [sections, setSections] = useState<SectionItem[]>([]);
   const [tasks, setTasks] = useState<TaskItem[]>([]);
   const [comments, setComments] = useState<CommentItem[]>([]);
+  const [photos, setPhotos] = useState<PhotoItem[]>([]);
+  const [availablePhotoIds, setAvailablePhotoIds] = useState<ReadonlySet<string>>(
+    () => new Set(),
+  );
+  const [syncingPhotoIds, setSyncingPhotoIds] = useState<ReadonlySet<string>>(
+    () => new Set(),
+  );
+  const [photoUrls, setPhotoUrls] = useState<Record<string, string>>({});
+  const [history, setHistory] = useState<HistoryState>(EMPTY_HISTORY);
   const [undoStack, setUndoStack] = useState<UndoEntry[]>([]);
+  const [redoToast, setRedoToast] = useState<RedoToastEntry | null>(null);
   const [listUndo, setListUndo] = useState<ListUndoEntry | null>(null);
   const [commentUndo, setCommentUndo] = useState<CommentUndoEntry | null>(null);
+  const [photoUndo, setPhotoUndo] = useState<PhotoUndoEntry | null>(null);
   const [relayUndo, setRelayUndo] = useState<RelayUndoEntry | null>(null);
   const [lists, setLists] = useState<ListIndexEntry[]>([]);
   const [removedLists, setRemovedLists] = useState<ListIndexEntry[]>([]);
@@ -143,17 +181,30 @@ export function useUnlistedApp() {
   const [notificationPermission, setNotificationPermission] = useState<
     NotificationPermission | 'unsupported'
   >(() => getNotificationPermission());
+  const [shakeToUndoEnabled, setShakeToUndoEnabledState] = useState<boolean>(() =>
+    loadShakeToUndoEnabled(isShakeSupported() && !needsMotionPermission()),
+  );
+  const [motionPermission, setMotionPermission] = useState<MotionPermissionState>(() =>
+    !isShakeSupported()
+      ? 'unsupported'
+      : needsMotionPermission()
+        ? 'prompt'
+        : 'granted',
+  );
 
   const sessionRef = useRef<ActiveSession | null>(null);
   const relayUrlsRef = useRef<string[]>(relayUrls);
   const deviceIdRef = useRef<string>(deviceId);
   const displayNameRef = useRef<string>(displayName);
   const notificationsEnabledRef = useRef<boolean>(notificationsEnabled);
+  const shakeToUndoEnabledRef = useRef<boolean>(shakeToUndoEnabled);
   const prevSnapshotRef = useRef<ListSnapshot | null>(null);
   const undoStackRef = useRef<UndoEntry[]>(undoStack);
   const listUndoRef = useRef<ListUndoEntry | null>(listUndo);
   const commentUndoRef = useRef<CommentUndoEntry | null>(commentUndo);
+  const photoUndoRef = useRef<PhotoUndoEntry | null>(photoUndo);
   const relayUndoRef = useRef<RelayUndoEntry | null>(relayUndo);
+  const photoUrlsRef = useRef<Record<string, string>>({});
   const sessionOpenedAtRef = useRef<number>(0);
   const openVersionRef = useRef<number>(0);
   const pendingOpenListIdRef = useRef<string | null>(null);
@@ -161,9 +212,11 @@ export function useUnlistedApp() {
   relayUrlsRef.current = relayUrls;
   displayNameRef.current = displayName;
   notificationsEnabledRef.current = notificationsEnabled;
+  shakeToUndoEnabledRef.current = shakeToUndoEnabled;
   undoStackRef.current = undoStack;
   listUndoRef.current = listUndo;
   commentUndoRef.current = commentUndo;
+  photoUndoRef.current = photoUndo;
   relayUndoRef.current = relayUndo;
 
   useEffect(() => {
@@ -173,6 +226,14 @@ export function useUnlistedApp() {
     }, UNDO_TIMEOUT_MS);
     return () => clearTimeout(timer);
   }, [undoStack]);
+
+  useEffect(() => {
+    if (!redoToast) return;
+    const timer = setTimeout(() => {
+      setRedoToast(null);
+    }, REDO_TOAST_TIMEOUT_MS);
+    return () => clearTimeout(timer);
+  }, [redoToast]);
 
   useEffect(() => {
     if (!listUndo) return;
@@ -189,6 +250,90 @@ export function useUnlistedApp() {
     }, UNDO_TIMEOUT_MS);
     return () => clearTimeout(timer);
   }, [commentUndo]);
+
+  useEffect(() => {
+    if (!photoUndo) return;
+    const timer = setTimeout(() => {
+      setPhotoUndo(null);
+    }, UNDO_TIMEOUT_MS);
+    return () => clearTimeout(timer);
+  }, [photoUndo]);
+
+  useEffect(() => {
+    let cancelled = false;
+    const neededIds = new Set(
+      photos.filter((p) => availablePhotoIds.has(p.id)).map((p) => p.id),
+    );
+
+    // Revoke URLs for photos no longer present or available
+    let changed = false;
+    const nextUrls: Record<string, string> = {};
+    for (const [id, url] of Object.entries(photoUrlsRef.current)) {
+      if (neededIds.has(id)) {
+        nextUrls[id] = url;
+      } else {
+        URL.revokeObjectURL(url);
+        changed = true;
+      }
+    }
+    if (changed) {
+      photoUrlsRef.current = nextUrls;
+      setPhotoUrls(nextUrls);
+    }
+
+    const toLoad = Array.from(neededIds).filter((id) => !photoUrlsRef.current[id]);
+    if (toLoad.length === 0) return;
+
+    void Promise.all(
+      toLoad.map(async (id) => {
+        try {
+          const record = await getPhotoBlob(id);
+          if (!record) return null;
+          const blob = new Blob([record.data], { type: record.mimeType });
+          const url = URL.createObjectURL(blob);
+          return { id, url };
+        } catch {
+          return null;
+        }
+      }),
+    ).then((loaded) => {
+      if (cancelled) {
+        for (const item of loaded) {
+          if (item) URL.revokeObjectURL(item.url);
+        }
+        return;
+      }
+      const additions: Record<string, string> = {};
+      let hasNew = false;
+      for (const item of loaded) {
+        if (!item) continue;
+        if (photoUrlsRef.current[item.id]) {
+          URL.revokeObjectURL(item.url);
+        } else {
+          additions[item.id] = item.url;
+          hasNew = true;
+        }
+      }
+      if (hasNew) {
+        const merged = { ...photoUrlsRef.current, ...additions };
+        photoUrlsRef.current = merged;
+        setPhotoUrls(merged);
+      }
+    });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [photos, availablePhotoIds]);
+
+  useEffect(() => {
+    return () => {
+      for (const url of Object.values(photoUrlsRef.current)) {
+        URL.revokeObjectURL(url);
+      }
+      photoUrlsRef.current = {};
+    };
+  }, []);
 
   useEffect(() => {
     if (!relayUndo) return;
@@ -252,6 +397,7 @@ export function useUnlistedApp() {
         deviceId: deviceIdRef.current,
         nostrDebounceMs: 1500,
       });
+      const photoSync = new PhotoSyncManager(keys.listId, listDoc, webrtc);
 
       const syncSnapshotToReact = (origin?: unknown) => {
         if (version !== openVersionRef.current) return;
@@ -276,6 +422,7 @@ export function useUnlistedApp() {
         setSections(snap.sections);
         setTasks(snap.tasks);
         setComments(snap.comments);
+        setPhotos(snap.photos);
         void updateListTitle(keys.listId, snap.title).then(() => {
           if (version === openVersionRef.current) {
             void refreshLists();
@@ -288,6 +435,11 @@ export function useUnlistedApp() {
       };
       listDoc.doc.on('update', handleDocUpdate);
       const unsubDoc = () => listDoc.doc.off('update', handleDocUpdate);
+      const unsubHistory = listDoc.onHistoryChange((nextHistory) => {
+        if (version === openVersionRef.current) {
+          setHistory(nextHistory);
+        }
+      });
       const unsubPeerCount = webrtc.onPeerCountChange((count) => {
         if (version === openVersionRef.current) {
           setPeerCount(count);
@@ -298,23 +450,39 @@ export function useUnlistedApp() {
           setRelayStatuses(statuses);
         }
       });
+      const unsubPhotoSync = photoSync.onChange((state) => {
+        if (version === openVersionRef.current) {
+          setAvailablePhotoIds(state.availableIds);
+          setSyncingPhotoIds(state.syncingIds);
+        }
+      });
 
       setActiveListId(keys.listId);
       setActiveSecret(secret);
+      setHistory(EMPTY_HISTORY);
       setUndoStack([]);
+      setRedoToast(null);
       setCommentUndo(null);
+      setPhotoUndo(null);
       setPeerCount(webrtc.getPeerCount());
       setRelayStatuses(nostr.getStatuses());
       setTitleState(listDoc.getTitle());
       setSections(listDoc.getSections());
       setTasks(listDoc.getTasks());
       setComments(listDoc.getComments());
+      setPhotos(listDoc.getPhotos());
+      const initialPhotoState = photoSync.getState();
+      setAvailablePhotoIds(initialPhotoState.availableIds);
+      setSyncingPhotoIds(initialPhotoState.syncingIds);
 
       const existingEntry = await getListById(keys.listId);
       if (version !== openVersionRef.current) {
         unsubDoc();
+        unsubHistory();
         unsubPeerCount();
         unsubRelayStatus();
+        unsubPhotoSync();
+        photoSync.destroy();
         bridge.destroy();
         webrtc.destroy();
         nostr.destroy();
@@ -331,8 +499,11 @@ export function useUnlistedApp() {
       });
       if (version !== openVersionRef.current) {
         unsubDoc();
+        unsubHistory();
         unsubPeerCount();
         unsubRelayStatus();
+        unsubPhotoSync();
+        photoSync.destroy();
         bridge.destroy();
         webrtc.destroy();
         nostr.destroy();
@@ -345,6 +516,7 @@ export function useUnlistedApp() {
       const handleSynced = () => {
         if (version !== openVersionRef.current) return;
         syncSnapshotToReact();
+        photoSync.requestMissingPhotos();
       };
       persistence.once('synced', handleSynced);
 
@@ -355,10 +527,14 @@ export function useUnlistedApp() {
         persistence,
         nostr,
         bridge,
+        photoSync,
         cleanup: () => {
           unsubDoc();
+          unsubHistory();
           unsubPeerCount();
           unsubRelayStatus();
+          unsubPhotoSync();
+          photoSync.destroy();
           bridge.destroy();
           webrtc.destroy();
           nostr.destroy();
@@ -444,10 +620,21 @@ export function useUnlistedApp() {
     };
   }, [openSecret]);
 
-  // Actions
-  const setTitle = useCallback((nextTitle: string) => {
-    sessionRef.current?.listDoc.setTitle(nextTitle);
+  const clearTransientToasts = useCallback(() => {
+    if (undoStackRef.current.length > 0) {
+      setUndoStack([]);
+    }
+    setRedoToast(null);
   }, []);
+
+  // Actions
+  const setTitle = useCallback(
+    (nextTitle: string) => {
+      clearTransientToasts();
+      sessionRef.current?.listDoc.setTitle(nextTitle);
+    },
+    [clearTransientToasts],
+  );
 
   const resolveAuthorIdentity = useCallback(() => {
     const effectiveName =
@@ -464,6 +651,7 @@ export function useUnlistedApp() {
     (taskTitle: string, sectionId?: string | null) => {
       const trimmed = taskTitle.trim();
       if (!trimmed) return;
+      clearTransientToasts();
       const identity = resolveAuthorIdentity();
       const prefixed = parseInlineSectionPrefix(trimmed);
       if (prefixed) {
@@ -478,82 +666,112 @@ export function useUnlistedApp() {
         ...identity,
       });
     },
-    [resolveAuthorIdentity],
+    [clearTransientToasts, resolveAuthorIdentity],
   );
 
   const addTasks = useCallback(
     (items: ReadonlyArray<ParsedTaskInput>, defaultSectionId?: string | null) => {
+      clearTransientToasts();
       const identity = resolveAuthorIdentity();
       sessionRef.current?.listDoc.addTasks(items, {
         defaultSectionId: defaultSectionId ?? null,
         ...identity,
       });
     },
-    [resolveAuthorIdentity],
+    [clearTransientToasts, resolveAuthorIdentity],
   );
 
-  const addSection = useCallback((sectionTitle: string): SectionItem | null => {
-    return sessionRef.current?.listDoc.addSection(sectionTitle) ?? null;
-  }, []);
+  const addSection = useCallback(
+    (sectionTitle: string): SectionItem | null => {
+      clearTransientToasts();
+      return sessionRef.current?.listDoc.addSection(sectionTitle) ?? null;
+    },
+    [clearTransientToasts],
+  );
 
-  const renameSection = useCallback((id: string, nextTitle: string) => {
-    sessionRef.current?.listDoc.renameSection(id, nextTitle);
-  }, []);
+  const renameSection = useCallback(
+    (id: string, nextTitle: string) => {
+      clearTransientToasts();
+      sessionRef.current?.listDoc.renameSection(id, nextTitle);
+    },
+    [clearTransientToasts],
+  );
 
-  const moveSection = useCallback((id: string, direction: 'up' | 'down') => {
-    sessionRef.current?.listDoc.moveSection(id, direction);
-  }, []);
+  const moveSection = useCallback(
+    (id: string, direction: 'up' | 'down') => {
+      clearTransientToasts();
+      sessionRef.current?.listDoc.moveSection(id, direction);
+    },
+    [clearTransientToasts],
+  );
 
-  const moveSectionToIndex = useCallback((id: string, targetIndex: number) => {
-    sessionRef.current?.listDoc.moveSectionToIndex(id, targetIndex);
-  }, []);
+  const moveSectionToIndex = useCallback(
+    (id: string, targetIndex: number) => {
+      clearTransientToasts();
+      sessionRef.current?.listDoc.moveSectionToIndex(id, targetIndex);
+    },
+    [clearTransientToasts],
+  );
 
   const deleteSection = useCallback((id: string) => {
     const session = sessionRef.current;
     if (!session) return;
     const snap = session.listDoc.deleteSectionWithSnapshot(id);
     if (snap) {
+      setRedoToast(null);
       const entry: UndoEntry = {
         id: crypto.randomUUID(),
         listId: session.listId,
         label: `Deleted section "${snap.section.title}"`,
-        action: { kind: 'section', snapshot: snap },
       };
       setUndoStack((prev) => [...prev.slice(-9), entry]);
     }
   }, []);
 
-  const setTaskSection = useCallback((taskId: string, sectionId: string | null) => {
-    sessionRef.current?.listDoc.setTaskSection(taskId, sectionId);
-  }, []);
+  const setTaskSection = useCallback(
+    (taskId: string, sectionId: string | null) => {
+      clearTransientToasts();
+      sessionRef.current?.listDoc.setTaskSection(taskId, sectionId);
+    },
+    [clearTransientToasts],
+  );
 
   const moveTask = useCallback(
     (taskId: string, targetSectionId: string | null, targetIndex?: number) => {
+      clearTransientToasts();
       sessionRef.current?.listDoc.moveTask(taskId, targetSectionId, targetIndex);
     },
-    [],
+    [clearTransientToasts],
   );
 
-  const toggleTask = useCallback((id: string) => {
-    sessionRef.current?.listDoc.toggleTask(id);
-  }, []);
+  const toggleTask = useCallback(
+    (id: string) => {
+      clearTransientToasts();
+      sessionRef.current?.listDoc.toggleTask(id);
+    },
+    [clearTransientToasts],
+  );
 
-  const renameTask = useCallback((id: string, nextTitle: string) => {
-    const trimmed = nextTitle.trim();
-    if (!trimmed) return;
-    sessionRef.current?.listDoc.renameTask(id, trimmed);
-  }, []);
+  const renameTask = useCallback(
+    (id: string, nextTitle: string) => {
+      const trimmed = nextTitle.trim();
+      if (!trimmed) return;
+      clearTransientToasts();
+      sessionRef.current?.listDoc.renameTask(id, trimmed);
+    },
+    [clearTransientToasts],
+  );
 
   const deleteTask = useCallback((id: string) => {
     const session = sessionRef.current;
     if (!session) return;
     const snap = session.listDoc.deleteTaskWithSnapshot(id);
     if (snap && snap.tasks.length > 0) {
+      setRedoToast(null);
       const entry: UndoEntry = {
         id: crypto.randomUUID(),
         listId: session.listId,
         label: `Deleted "${snap.tasks[0].title}"`,
-        action: { kind: 'tasks', snapshot: snap },
       };
       setUndoStack((prev) => [...prev.slice(-9), entry]);
     }
@@ -564,6 +782,7 @@ export function useUnlistedApp() {
     if (!session) return;
     const snap = session.listDoc.clearCompletedWithSnapshot(sectionId);
     if (snap && snap.tasks.length > 0) {
+      setRedoToast(null);
       const count = snap.tasks.length;
       const entry: UndoEntry = {
         id: crypto.randomUUID(),
@@ -572,35 +791,57 @@ export function useUnlistedApp() {
           count === 1
             ? 'Cleared 1 completed item'
             : `Cleared ${count} completed items`,
-        action: { kind: 'tasks', snapshot: snap },
       };
       setUndoStack((prev) => [...prev.slice(-9), entry]);
     }
   }, []);
 
-  const undoDelete = useCallback(() => {
-    const latest = undoStackRef.current[undoStackRef.current.length - 1];
-    if (!latest) return;
-    if (sessionRef.current?.listId === latest.listId) {
-      if (latest.action.kind === 'section') {
-        sessionRef.current.listDoc.restoreDeletedSection(latest.action.snapshot);
-      } else {
-        sessionRef.current.listDoc.restoreDeleted(latest.action.snapshot);
+  const undo = useCallback(() => {
+    const session = sessionRef.current;
+    if (!session) return;
+    const result = session.listDoc.undo();
+    if (!result.undone) return;
+
+    const currentStack = undoStackRef.current;
+    if (currentStack.length > 0) {
+      const remaining = currentStack.slice(0, -1);
+      setUndoStack(remaining);
+      if (remaining.length > 0) {
+        setRedoToast(null);
+        return;
       }
     }
-    setUndoStack((prev) => prev.filter((item) => item.id !== latest.id));
+
+    setRedoToast({
+      id: crypto.randomUUID(),
+      label: result.label ? `Undid: ${result.label}` : 'Undid last change',
+    });
+  }, []);
+
+  const redo = useCallback(() => {
+    const session = sessionRef.current;
+    if (!session) return;
+    const result = session.listDoc.redo();
+    if (!result.redone) return;
+    setRedoToast(null);
+    setUndoStack([]);
   }, []);
 
   const dismissUndo = useCallback(() => {
     setUndoStack([]);
   }, []);
 
+  const dismissRedoToast = useCallback(() => {
+    setRedoToast(null);
+  }, []);
+
   const addComment = useCallback(
     (taskId: string, body: string) => {
+      clearTransientToasts();
       const identity = resolveAuthorIdentity();
       sessionRef.current?.listDoc.addComment(taskId, body, identity);
     },
-    [resolveAuthorIdentity],
+    [clearTransientToasts, resolveAuthorIdentity],
   );
 
   const deleteComment = useCallback((commentId: string) => {
@@ -621,14 +862,90 @@ export function useUnlistedApp() {
   const undoDeleteComment = useCallback(() => {
     const latest = commentUndoRef.current;
     if (!latest) return;
-    if (sessionRef.current?.listId === latest.listId) {
-      sessionRef.current.listDoc.restoreComment(latest.comment);
+    const session = sessionRef.current;
+    if (session?.listId === latest.listId) {
+      if (session.listDoc.getHistoryState().undoLabel === 'Deleted comment') {
+        session.listDoc.undo();
+      } else {
+        session.listDoc.restoreComment(latest.comment);
+      }
     }
     setCommentUndo(null);
   }, []);
 
   const dismissCommentUndo = useCallback(() => {
     setCommentUndo(null);
+  }, []);
+
+  const addPhoto = useCallback(
+    async (
+      taskId: string,
+      file: Blob,
+    ): Promise<{ ok: true } | { ok: false; error: string }> => {
+      const session = sessionRef.current;
+      if (!session) {
+        return { ok: false, error: 'List is not ready yet.' };
+      }
+      const processed = await processPhotoFile(file);
+      if (!processed.ok) {
+        return processed;
+      }
+      const activeSession = sessionRef.current;
+      if (!activeSession || activeSession.listId !== session.listId) {
+        return { ok: false, error: 'List changed while adding photo.' };
+      }
+      clearTransientToasts();
+      const identity = resolveAuthorIdentity();
+      const photoId = crypto.randomUUID();
+      await activeSession.photoSync.saveAndBroadcastPhoto(
+        photoId,
+        processed.photo.mimeType,
+        processed.photo.bytes,
+      );
+      activeSession.listDoc.addPhoto(taskId, {
+        id: photoId,
+        mimeType: processed.photo.mimeType,
+        width: processed.photo.width,
+        height: processed.photo.height,
+        size: processed.photo.size,
+        ...identity,
+      });
+      return { ok: true };
+    },
+    [clearTransientToasts, resolveAuthorIdentity],
+  );
+
+  const deletePhoto = useCallback((photoId: string) => {
+    const session = sessionRef.current;
+    if (!session) return;
+    const existing = session.listDoc.getPhotos().find((p) => p.id === photoId);
+    if (!existing) return;
+    if (session.listDoc.deletePhoto(photoId)) {
+      setPhotoUndo({
+        id: crypto.randomUUID(),
+        listId: session.listId,
+        label: 'Deleted photo',
+        photo: existing,
+      });
+    }
+  }, []);
+
+  const undoDeletePhoto = useCallback(() => {
+    const latest = photoUndoRef.current;
+    if (!latest) return;
+    const session = sessionRef.current;
+    if (session?.listId === latest.listId) {
+      if (session.listDoc.getHistoryState().undoLabel === 'Deleted photo') {
+        session.listDoc.undo();
+      } else {
+        session.listDoc.restorePhoto(latest.photo);
+      }
+    }
+    setPhotoUndo(null);
+  }, []);
+
+  const dismissPhotoUndo = useCallback(() => {
+    setPhotoUndo(null);
   }, []);
 
   const setDisplayName = useCallback((name: string) => {
@@ -653,6 +970,23 @@ export function useUnlistedApp() {
     setDisplayNameState(next);
     displayNameRef.current = next;
     sessionRef.current?.listDoc.setAuthorName(deviceIdRef.current, next);
+  }, []);
+
+  const toggleShakeToUndo = useCallback(async () => {
+    if (shakeToUndoEnabledRef.current) {
+      setShakeToUndoEnabledState(false);
+      saveShakeToUndoEnabled(false);
+      return;
+    }
+    const perm = await requestMotionPermission();
+    setMotionPermission(perm);
+    if (perm === 'granted') {
+      setShakeToUndoEnabledState(true);
+      saveShakeToUndoEnabled(true);
+    } else {
+      setShakeToUndoEnabledState(false);
+      saveShakeToUndoEnabled(false);
+    }
   }, []);
 
   const toggleNotifications = useCallback(async () => {
@@ -689,6 +1023,7 @@ export function useUnlistedApp() {
   const switchToList = useCallback(
     async (entry: ListIndexEntry) => {
       if (entry.secret === sessionRef.current?.secret) return;
+      pendingOpenListIdRef.current = entry.id;
       await openSecret(entry.secret, { updateHash: true });
     },
     [openSecret],
@@ -748,6 +1083,7 @@ export function useUnlistedApp() {
       const restored = await restoreListEntry(id);
       await refreshLists();
       if (restored && options?.open) {
+        pendingOpenListIdRef.current = restored.id;
         await openSecret(restored.secret, { updateHash: true });
       }
     },
@@ -769,6 +1105,7 @@ export function useUnlistedApp() {
       if (sessionRef.current?.listId === id) return;
       await deleteListEntry(id);
       await deleteListDatabase(id);
+      await deletePhotoBlobsForList(id);
       if (listUndoRef.current?.listId === id) {
         setListUndo(null);
       }
@@ -855,6 +1192,10 @@ export function useUnlistedApp() {
     sections,
     tasks,
     comments,
+    photos,
+    availablePhotoIds,
+    syncingPhotoIds,
+    photoUrls,
     lists,
     removedLists,
     isOnline,
@@ -868,6 +1209,13 @@ export function useUnlistedApp() {
     notificationsSupported: isNotificationSupported(),
     notificationPermission,
     notificationsEnabled,
+    shakeSupported: isShakeSupported(),
+    shakeToUndoEnabled,
+    motionPermission,
+    canUndo: history.canUndo,
+    canRedo: history.canRedo,
+    undoLabel: history.undoLabel,
+    redoLabel: history.redoLabel,
     setTitle,
     addTask,
     addTasks,
@@ -883,8 +1231,12 @@ export function useUnlistedApp() {
     deleteTask,
     clearCompleted,
     activeUndo: undoStack.length > 0 ? undoStack[undoStack.length - 1] : null,
-    undoDelete,
+    redoToast,
+    undo,
+    redo,
+    undoDelete: undo,
     dismissUndo,
+    dismissRedoToast,
     listUndo,
     restoreList,
     undoRemoveList,
@@ -893,15 +1245,21 @@ export function useUnlistedApp() {
     commentUndo,
     undoDeleteComment,
     dismissCommentUndo,
+    photoUndo,
+    undoDeletePhoto,
+    dismissPhotoUndo,
     relayUndo,
     undoRemoveRelay,
     dismissRelayUndo,
     addComment,
     deleteComment,
+    addPhoto,
+    deletePhoto,
     setDisplayName,
     commitDisplayName,
     randomizeDisplayName,
     toggleNotifications,
+    toggleShakeToUndo,
     sendTestNotification,
     createNewList,
     switchToList,

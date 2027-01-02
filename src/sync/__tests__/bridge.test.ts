@@ -340,4 +340,36 @@ describe('SyncBridge loop-free origin bridging', () => {
 
     bridge.destroy();
   });
+
+  it('syncs local Y.UndoManager undo and redo edits to WebRTC and Nostr', async () => {
+    const list = new ListDoc();
+    const webrtc = createMockWebRtc();
+    const nostr = createMockNostr();
+    const bridge = new SyncBridge(list.doc, webrtc.transport, nostr.transport, {
+      nostrDebounceMs: 1500,
+    });
+
+    list.addTask('Buy oat milk', 't1');
+    list.renameTask('t1', 'Accidental');
+    await vi.advanceTimersByTimeAsync(1500);
+    vi.mocked(webrtc.transport.broadcast).mockClear();
+    vi.mocked(nostr.transport.publishSnapshot).mockClear();
+
+    expect(list.undo().undone).toBe(true);
+    expect(list.getTasks()[0].title).toBe('Buy oat milk');
+    expect(webrtc.transport.broadcast).toHaveBeenCalledTimes(1);
+    await vi.advanceTimersByTimeAsync(1500);
+    expect(nostr.transport.publishSnapshot).toHaveBeenCalledTimes(1);
+
+    vi.mocked(webrtc.transport.broadcast).mockClear();
+    vi.mocked(nostr.transport.publishSnapshot).mockClear();
+
+    expect(list.redo().redone).toBe(true);
+    expect(list.getTasks()[0].title).toBe('Accidental');
+    expect(webrtc.transport.broadcast).toHaveBeenCalledTimes(1);
+    await vi.advanceTimersByTimeAsync(1500);
+    expect(nostr.transport.publishSnapshot).toHaveBeenCalledTimes(1);
+
+    bridge.destroy();
+  });
 });

@@ -17,6 +17,7 @@ const baseSnapshot: ListSnapshot = {
     },
   ],
   comments: [],
+  photos: [],
 };
 
 describe('describeRemoteChanges', () => {
@@ -120,6 +121,7 @@ describe('describeRemoteChanges', () => {
           createdAt: 2000,
         },
       ],
+      photos: [],
     };
     expect(describeRemoteChanges(baseSnapshot, batched, 'dev-self', 'list-1')).toEqual({
       title: 'Groceries',

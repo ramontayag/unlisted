@@ -33,8 +33,8 @@ export class SyncBridge {
 
     const handleDocUpdate = (update: Uint8Array, origin: unknown) => {
       if (this.destroyed) return;
-      if (origin === null) {
-        // Local edit -> send to both transports
+      if (origin === null || origin instanceof Y.UndoManager) {
+        // Local edit (including local undo/redo) -> send to both transports
         this.safeBroadcast(update);
         this.scheduleNostrPublish();
       } else if (origin === 'webrtc') {

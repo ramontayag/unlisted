@@ -5,6 +5,7 @@ import { SECTION_DROPDOWN_THRESHOLD } from './TaskComposer';
 export interface TaskRowProps {
   task: TaskItem;
   commentCount: number;
+  photoCount?: number;
   sections: SectionItem[];
   displayName?: string;
   deviceId?: string;
@@ -23,6 +24,7 @@ export interface TaskRowProps {
 export function TaskRow({
   task,
   commentCount,
+  photoCount = 0,
   sections,
   displayName,
   deviceId,
@@ -301,6 +303,36 @@ export function TaskRow({
           title="Tap to edit"
         >
           {task.title}
+        </button>
+      )}
+
+      {photoCount > 0 && (
+        <button
+          type="button"
+          className="task-comment-btn task-comment-btn--has-comments"
+          onClick={() => onOpenComments(task.id)}
+          aria-label={`Photos on "${task.title}" (${photoCount})`}
+        >
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+            <rect
+              x="2.25"
+              y="3"
+              width="11.5"
+              height="10"
+              rx="1.75"
+              stroke="currentColor"
+              strokeWidth="1.4"
+            />
+            <circle cx="5.75" cy="6.25" r="1.1" fill="currentColor" />
+            <path
+              d="M2.75 11.25 6 8.25l2.5 2.25 1.75-1.6 3 2.6"
+              stroke="currentColor"
+              strokeWidth="1.4"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+          </svg>
+          <span className="task-comment-count">{photoCount}</span>
         </button>
       )}
 

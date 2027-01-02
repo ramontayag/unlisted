@@ -12,6 +12,9 @@ export interface HeaderProps {
   showSectionTrigger?: boolean;
   activeSectionLabel?: string;
   activeSectionCount?: number;
+  canUndo?: boolean;
+  undoLabel?: string | null;
+  onUndo?: () => void;
   onTitleChange: (title: string) => void;
   onOpenLists: () => void;
   onOpenSections?: () => void;
@@ -57,6 +60,9 @@ export function Header({
   showSectionTrigger = false,
   activeSectionLabel = 'All',
   activeSectionCount = 0,
+  canUndo = false,
+  undoLabel = null,
+  onUndo,
   onTitleChange,
   onOpenLists,
   onOpenSections,
@@ -108,6 +114,33 @@ export function Header({
           </button>
 
           <div className="header-actions">
+            {canUndo && onUndo && (
+              <button
+                type="button"
+                className="icon-btn icon-btn--square"
+                onClick={onUndo}
+                aria-label={undoLabel ? `Undo: ${undoLabel}` : 'Undo last change'}
+                title={undoLabel ? `Undo: ${undoLabel}` : 'Undo'}
+              >
+                <svg width="15" height="15" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                  <path
+                    d="M5.5 4.25 2.5 7.25l3 3"
+                    stroke="currentColor"
+                    strokeWidth="1.5"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  />
+                  <path
+                    d="M3 7.25h6.25a3.5 3.5 0 1 1 0 7H7.5"
+                    stroke="currentColor"
+                    strokeWidth="1.5"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  />
+                </svg>
+              </button>
+            )}
+
             <button
               type="button"
               className="status-pill"

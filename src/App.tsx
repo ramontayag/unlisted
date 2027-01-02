@@ -10,12 +10,14 @@ import {
   type SectionFilter,
 } from './components/SectionsNav';
 import { ShareDrawer } from './components/ShareDrawer';
+import { ShakeUndoDialog } from './components/ShakeUndoDialog';
 import { SyncDrawer } from './components/SyncDrawer';
 import { TaskCommentsDrawer } from './components/TaskCommentsDrawer';
 import { TaskComposer } from './components/TaskComposer';
 import { TaskList } from './components/TaskList';
 import { UndoToast } from './components/UndoToast';
 import { parsePastedTasks, type ParsedTaskInput } from './crdt/parseTaskList';
+import { useShakeToUndo } from './state/useShakeToUndo';
 import { useUnlistedApp } from './state/useUnlistedApp';
 import { useVisualViewport } from './state/useVisualViewport';
 
@@ -37,12 +39,14 @@ export function App() {
   const composerInputRef = useRef<HTMLInputElement | null>(null);
   const [openDrawer, setOpenDrawer] = useState<OpenDrawer>('none');
   const [activeCommentTaskId, setActiveCommentTaskId] = useState<string | null>(null);
+  const [shakePromptOpen, setShakePromptOpen] = useState(false);
   const [allViewComposerSectionId, setAllViewComposerSectionId] = useState<string | null>(null);
   const [selectedViewByList, setSelectedViewByList] = useState<Record<string, SectionFilter>>({});
   const [collapsedByList, setCollapsedByList] = useState<Record<string, string[]>>({});
 
   useEffect(() => {
     setAllViewComposerSectionId(null);
+    setShakePromptOpen(false);
   }, [app.activeListId]);
 
   useEffect(() => {
@@ -163,33 +167,67 @@ export function App() {
   const activeTaskComments = activeCommentTask
     ? app.comments.filter((c) => c.taskId === activeCommentTask.id)
     : [];
+  const activeTaskPhotos = activeCommentTask
+    ? app.photos.filter((p) => p.taskId === activeCommentTask.id)
+    : [];
+  const drawerUndo = app.photoUndo
+    ? {
+        label: app.photoUndo.label,
+        onUndo: app.undoDeletePhoto,
+        onDismiss: app.dismissPhotoUndo,
+      }
+    : app.commentUndo
+      ? {
+          label: app.commentUndo.label,
+          onUndo: app.undoDeleteComment,
+          onDismiss: app.dismissCommentUndo,
+        }
+      : null;
   const hasOverlayOpen = openDrawer !== 'none' || activeCommentTask !== null;
   const mainUndo = app.activeUndo
     ? {
         label: app.activeUndo.label,
-        onUndo: app.undoDelete,
+        actionLabel: 'Undo',
+        onUndo: app.undo,
         onDismiss: app.dismissUndo,
       }
     : !hasOverlayOpen
       ? app.listUndo
         ? {
             label: app.listUndo.label,
+            actionLabel: 'Undo',
             onUndo: () => void app.undoRemoveList(),
             onDismiss: app.dismissListUndo,
           }
         : app.commentUndo
           ? {
               label: app.commentUndo.label,
+              actionLabel: 'Undo',
               onUndo: app.undoDeleteComment,
               onDismiss: app.dismissCommentUndo,
             }
-          : app.relayUndo
+          : app.photoUndo
+            ? {
+                label: app.photoUndo.label,
+                actionLabel: 'Undo',
+                onUndo: app.undoDeletePhoto,
+                onDismiss: app.dismissPhotoUndo,
+              }
+            : app.relayUndo
             ? {
                 label: app.relayUndo.label,
+                actionLabel: 'Undo',
                 onUndo: app.undoRemoveRelay,
                 onDismiss: app.dismissRelayUndo,
               }
-            : null
+            : app.redoToast && app.canRedo
+              ? {
+                  label: app.redoToast.label,
+                  actionLabel: 'Redo',
+                  onUndo: app.redo,
+                  onDismiss: app.dismissRedoToast,
+                }
+              : null
       : null;
 
   const handleAddTasks = useCallback(
@@ -225,8 +263,26 @@ export function App() {
     return () => window.removeEventListener('paste', onWindowPaste);
   }, [hasOverlayOpen, handleAddTasks]);
 
+  useShakeToUndo({
+    enabled:
+      app.shakeToUndoEnabled &&
+      !hasOverlayOpen &&
+      !shakePromptOpen &&
+      (app.canUndo || app.canRedo),
+    onShake: () => {
+      if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
+        try {
+          navigator.vibrate(15);
+        } catch {
+          // Ignore unsupported vibration environments
+        }
+      }
+      setShakePromptOpen(true);
+    },
+  });
+
   useEffect(() => {
-    if (!app.activeUndo) return;
+    if (!app.canUndo && !app.canRedo) return;
 
     const isEditable = (node: EventTarget | Element | null) =>
       node instanceof HTMLElement &&
@@ -235,22 +291,26 @@ export function App() {
         node.tagName === 'TEXTAREA');
 
     const onKeyDown = (e: KeyboardEvent) => {
-      if (hasOverlayOpen || isEditorInteraction(e)) return;
+      if (hasOverlayOpen || shakePromptOpen || isEditorInteraction(e)) return;
       if (isEditable(e.target) || isEditable(document.activeElement)) return;
-      if (
-        (e.metaKey || e.ctrlKey) &&
-        !e.shiftKey &&
-        !e.altKey &&
-        e.key.toLowerCase() === 'z'
+      if (!(e.metaKey || e.ctrlKey) || e.altKey) return;
+
+      const key = e.key.toLowerCase();
+      if (key === 'z' && !e.shiftKey && app.canUndo) {
+        e.preventDefault();
+        app.undo();
+      } else if (
+        ((key === 'z' && e.shiftKey) || (key === 'y' && e.ctrlKey && !e.metaKey)) &&
+        app.canRedo
       ) {
         e.preventDefault();
-        app.undoDelete();
+        app.redo();
       }
     };
 
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [app.activeUndo, app.undoDelete, hasOverlayOpen]);
+  }, [app.canRedo, app.canUndo, app.redo, app.undo, hasOverlayOpen, shakePromptOpen]);
 
   return (
     <EditorRoot route={routeForState(openDrawer, activeCommentTask !== null)}>
@@ -286,6 +346,9 @@ export function App() {
               showSectionTrigger={hasSections}
               activeSectionLabel={activeSectionMeta.label}
               activeSectionCount={activeSectionMeta.count}
+              canUndo={app.canUndo}
+              undoLabel={app.undoLabel}
+              onUndo={app.undo}
               onTitleChange={app.setTitle}
               onOpenLists={() => setOpenDrawer('lists')}
               onOpenSections={() => setOpenDrawer('sections')}
@@ -299,6 +362,7 @@ export function App() {
                   sections={app.sections}
                   tasks={app.tasks}
                   comments={app.comments}
+                  photos={app.photos}
                   displayName={app.displayName}
                   deviceId={app.deviceId}
                   selectedView={selectedView}
@@ -330,6 +394,7 @@ export function App() {
 
             <UndoToast
               label={mainUndo?.label ?? null}
+              actionLabel={mainUndo?.actionLabel}
               onUndo={() => mainUndo?.onUndo()}
               onDismiss={() => mainUndo?.onDismiss()}
             />
@@ -401,11 +466,15 @@ export function App() {
           notificationsSupported={app.notificationsSupported}
           notificationPermission={app.notificationPermission}
           notificationsEnabled={app.notificationsEnabled}
+          shakeSupported={app.shakeSupported}
+          shakeToUndoEnabled={app.shakeToUndoEnabled}
+          motionPermission={app.motionPermission}
           undoLabel={app.relayUndo?.label ?? null}
           onUndoRemoveRelay={app.undoRemoveRelay}
           onDismissUndo={app.dismissRelayUndo}
           onClose={() => setOpenDrawer('none')}
           onToggleNotifications={app.toggleNotifications}
+          onToggleShakeToUndo={app.toggleShakeToUndo}
           onSendTestNotification={app.sendTestNotification}
           onAddRelay={app.addRelayUrl}
           onUpdateRelay={app.updateRelayUrl}
@@ -416,18 +485,35 @@ export function App() {
           open={activeCommentTask !== null}
           task={activeCommentTask}
           comments={activeTaskComments}
+          photos={activeTaskPhotos}
+          photoUrls={app.photoUrls}
+          syncingPhotoIds={app.syncingPhotoIds}
+          peerCount={app.peerCount}
           displayName={app.displayName}
           defaultDisplayName={app.defaultDisplayName}
           deviceId={app.deviceId}
-          undoLabel={app.commentUndo?.label ?? null}
-          onUndoDeleteComment={app.undoDeleteComment}
-          onDismissUndo={app.dismissCommentUndo}
+          undoLabel={drawerUndo?.label ?? null}
+          onUndoDeleteComment={() => drawerUndo?.onUndo()}
+          onDismissUndo={() => drawerUndo?.onDismiss()}
           onClose={() => setActiveCommentTaskId(null)}
           onDisplayNameChange={app.setDisplayName}
           onCommitDisplayName={app.commitDisplayName}
           onRandomizeDisplayName={app.randomizeDisplayName}
           onAddComment={app.addComment}
           onDeleteComment={app.deleteComment}
+          onAddPhoto={app.addPhoto}
+          onDeletePhoto={app.deletePhoto}
+        />
+
+        <ShakeUndoDialog
+          open={shakePromptOpen}
+          canUndo={app.canUndo}
+          canRedo={app.canRedo}
+          undoLabel={app.undoLabel}
+          redoLabel={app.redoLabel}
+          onUndo={app.undo}
+          onRedo={app.redo}
+          onClose={() => setShakePromptOpen(false)}
         />
       </div>
     </EditorRoot>
