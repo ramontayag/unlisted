@@ -15,6 +15,8 @@ export interface TaskItem {
   completed: boolean;
   sectionId: string | null;
   order?: number;
+  author?: string;
+  deviceId?: string;
   createdAt: number;
   updatedAt: number;
 }
@@ -267,7 +269,12 @@ export class ListDoc {
   addTask(
     title: string,
     id?: string,
-    options?: { sectionId?: string | null; completed?: boolean },
+    options?: {
+      sectionId?: string | null;
+      completed?: boolean;
+      author?: string;
+      deviceId?: string;
+    },
   ): TaskItem {
     const taskId = id ?? crypto.randomUUID();
     const now = Date.now();
@@ -277,12 +284,18 @@ export class ListDoc {
       options?.sectionId && this.sections.has(options.sectionId)
         ? options.sectionId
         : null;
+    const deviceId = options?.deviceId ?? '';
+    const author =
+      (options?.author ?? '').trim() ||
+      (deviceId ? deriveHandleFromId(deviceId) : '');
     const task: TaskItem = {
       id: taskId,
       title,
       completed: Boolean(options?.completed),
       sectionId,
       order,
+      ...(author ? { author } : {}),
+      ...(deviceId ? { deviceId } : {}),
       createdAt: now,
       updatedAt: now,
     };
@@ -293,9 +306,18 @@ export class ListDoc {
       taskMap.set('completed', task.completed);
       taskMap.set('sectionId', task.sectionId);
       taskMap.set('order', task.order);
+      if (author) {
+        taskMap.set('author', author);
+      }
+      if (deviceId) {
+        taskMap.set('deviceId', deviceId);
+      }
       taskMap.set('createdAt', task.createdAt);
       taskMap.set('updatedAt', task.updatedAt);
       this.tasks.set(taskId, taskMap);
+      if (deviceId && author) {
+        this.authors.set(deviceId, author);
+      }
     }, null);
 
     return task;
@@ -303,7 +325,11 @@ export class ListDoc {
 
   addTasks(
     inputs: ReadonlyArray<ParsedTaskInput & { id?: string }>,
-    options?: { defaultSectionId?: string | null },
+    options?: {
+      defaultSectionId?: string | null;
+      author?: string;
+      deviceId?: string;
+    },
   ): TaskItem[] {
     const cleaned = inputs
       .map((item) => ({
@@ -342,6 +368,10 @@ export class ListDoc {
       ? minOrder - cleaned.length * 1000
       : 1000;
     const baseNow = Math.max(Date.now(), maxTimestamp + cleaned.length);
+    const deviceId = options?.deviceId ?? '';
+    const author =
+      (options?.author ?? '').trim() ||
+      (deviceId ? deriveHandleFromId(deviceId) : '');
     const created: TaskItem[] = [];
 
     this.doc.transact(() => {
@@ -380,6 +410,8 @@ export class ListDoc {
           completed: item.completed,
           sectionId: resolvedSectionId,
           order: startOrder + index * 1000,
+          ...(author ? { author } : {}),
+          ...(deviceId ? { deviceId } : {}),
           createdAt: ts,
           updatedAt: ts,
         };
@@ -388,11 +420,20 @@ export class ListDoc {
         taskMap.set('completed', task.completed);
         taskMap.set('sectionId', task.sectionId);
         taskMap.set('order', task.order);
+        if (author) {
+          taskMap.set('author', author);
+        }
+        if (deviceId) {
+          taskMap.set('deviceId', deviceId);
+        }
         taskMap.set('createdAt', task.createdAt);
         taskMap.set('updatedAt', task.updatedAt);
         this.tasks.set(taskId, taskMap);
         created.push(task);
       });
+      if (deviceId && author) {
+        this.authors.set(deviceId, author);
+      }
     }, null);
 
     return created;
@@ -593,6 +634,12 @@ export class ListDoc {
         if (typeof task.order === 'number' && Number.isFinite(task.order)) {
           taskMap.set('order', task.order);
         }
+        if (task.author) {
+          taskMap.set('author', task.author);
+        }
+        if (task.deviceId) {
+          taskMap.set('deviceId', task.deviceId);
+        }
         taskMap.set('createdAt', task.createdAt);
         taskMap.set('updatedAt', task.updatedAt);
         this.tasks.set(task.id, taskMap);
@@ -617,6 +664,12 @@ export class ListDoc {
     if (!deviceId) return false;
     if (this.authors.has(deviceId)) return true;
     let found = false;
+    this.tasks.forEach((taskMap) => {
+      if (!found && readString(taskMap.get('deviceId'), '') === deviceId) {
+        found = true;
+      }
+    });
+    if (found) return true;
     this.comments.forEach((commentMap) => {
       if (!found && readString(commentMap.get('deviceId'), '') === deviceId) {
         found = true;
@@ -741,12 +794,21 @@ export class ListDoc {
         typeof rawOrder === 'number' && Number.isFinite(rawOrder)
           ? rawOrder
           : undefined;
+      const deviceId = readString(taskMap.get('deviceId'), '');
+      const liveAuthor = deviceId
+        ? readString(this.authors.get(deviceId), '').trim()
+        : '';
+      const storedAuthor = readString(taskMap.get('author'), '').trim();
+      const author =
+        liveAuthor || storedAuthor || (deviceId ? deriveHandleFromId(deviceId) : '');
       items.push({
         id,
         title: readString(taskMap.get('title'), ''),
         completed: readBoolean(taskMap.get('completed'), false),
         sectionId,
         ...(order !== undefined ? { order } : {}),
+        ...(author ? { author } : {}),
+        ...(deviceId ? { deviceId } : {}),
         createdAt: readNumber(taskMap.get('createdAt'), 0),
         updatedAt: readNumber(taskMap.get('updatedAt'), 0),
       });

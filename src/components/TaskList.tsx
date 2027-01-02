@@ -119,6 +119,8 @@ export interface TaskListProps {
   sections: SectionItem[];
   tasks: TaskItem[];
   comments: CommentItem[];
+  displayName?: string;
+  deviceId?: string;
   selectedView?: SectionFilter;
   collapsedSectionIds: ReadonlySet<string>;
   scrollContainerRef?: RefObject<HTMLElement | null>;
@@ -147,6 +149,8 @@ export function TaskList({
   sections,
   tasks,
   comments,
+  displayName,
+  deviceId,
   selectedView = 'all',
   collapsedSectionIds,
   scrollContainerRef,
@@ -536,6 +540,8 @@ export function TaskList({
       task={task}
       commentCount={commentCounts.get(task.id) ?? 0}
       sections={sections}
+      displayName={displayName}
+      deviceId={deviceId}
       canDrag={!task.completed && canDragTask}
       isDragging={dragVisual?.kind === 'task' && dragVisual.id === task.id}
       dropIndicator={

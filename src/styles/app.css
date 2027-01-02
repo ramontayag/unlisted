@@ -1038,6 +1038,15 @@ body.is-dragging * {
   gap: var(--space-2);
 }
 
+.task-edit-creator {
+  margin: var(--space-zero);
+  font-family: var(--font-data);
+  font-size: var(--size-s);
+  line-height: var(--line-s);
+  letter-spacing: var(--letter-spacing-s);
+  color: var(--ink-muted);
+}
+
 .task-edit-input {
   flex: 1;
   min-width: 0;
@@ -1966,6 +1975,12 @@ body.is-dragging * {
 }
 
 /* Comments Drawer */
+.comment-task-header {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xxs);
+}
+
 .comment-task-context {
   margin: var(--space-zero);
   font-size: var(--size-l);
@@ -1973,6 +1988,15 @@ body.is-dragging * {
   letter-spacing: var(--letter-spacing-l);
   font-weight: var(--weight-body-medium);
   color: var(--ink-primary);
+}
+
+.comment-task-creator {
+  margin: var(--space-zero);
+  font-family: var(--font-data);
+  font-size: var(--size-s);
+  line-height: var(--line-s);
+  letter-spacing: var(--letter-spacing-s);
+  color: var(--ink-muted);
 }
 
 .comment-list {

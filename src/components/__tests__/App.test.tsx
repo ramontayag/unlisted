@@ -97,6 +97,7 @@ describe('Unlisted App UI', () => {
     expect(document.activeElement).toBe(editInput);
     expect(editInput.selectionStart).toBe('Oat milk'.length);
     expect(editInput.selectionEnd).toBe('Oat milk'.length);
+    expect(screen.getByText(/^Added by .+ \(you\)$/)).toBeTruthy();
     fireEvent.change(editInput, { target: { value: 'Barista oat milk' } });
     fireEvent.keyDown(editInput, { key: 'Enter' });
     expect(await screen.findByText('Barista oat milk')).toBeTruthy();
@@ -292,6 +293,9 @@ describe('Unlisted App UI', () => {
     const authorInput = (await screen.findByLabelText('Your name')) as HTMLInputElement;
     const initialHandle = authorInput.value;
     expect(initialHandle).toMatch(/^[a-z]+-[a-z]+$/);
+    expect(
+      screen.getByText(new RegExp(`^Added by ${initialHandle} \\(you\\) · `)),
+    ).toBeTruthy();
 
     const commentInput = screen.getByPlaceholderText('Add a comment…');
     fireEvent.change(commentInput, { target: { value: 'Whole bean light roast' } });
@@ -976,7 +980,9 @@ describe('Unlisted App UI', () => {
     // Open Lists drawer; first tap asks for confirmation and does NOT remove
     fireEvent.click(screen.getByLabelText('Open lists'));
     const listsDialog = await screen.findByRole('dialog', { name: 'Lists' });
-    fireEvent.click(within(listsDialog).getByLabelText('Remove "Groceries" from device'));
+    fireEvent.click(
+      await within(listsDialog).findByLabelText('Remove "Groceries" from device'),
+    );
     expect(within(listsDialog).getByText('Remove from your lists? You can restore it below.')).toBeTruthy();
     expect(await getAllLists()).toHaveLength(1);
 

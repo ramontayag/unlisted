@@ -727,4 +727,35 @@ describe('ListDoc CRDT model', () => {
     list.deleteTask('t-coffee');
     expect(list.restoreComment({ ...created, id: 'c-2' })).toBe(false);
   });
+
+  it('records task creator metadata, updates live via setAuthorName, and preserves it on restore', () => {
+    const list = new ListDoc();
+    const task = list.addTask('Sourdough', 't-bread', {
+      author: 'calm-cedar',
+      deviceId: 'dev-a',
+    });
+    expect(task.author).toBe('calm-cedar');
+    expect(task.deviceId).toBe('dev-a');
+
+    const bulk = list.addTasks(
+      [{ title: 'Butter', id: 't-butter' }],
+      { author: 'calm-cedar', deviceId: 'dev-a' },
+    );
+    expect(bulk[0].author).toBe('calm-cedar');
+    expect(bulk[0].deviceId).toBe('dev-a');
+
+    // Device participated via tasks alone -> setAuthorName updates creator live
+    expect(list.setAuthorName('dev-a', 'Ramon')).toBe(true);
+    expect(list.getTasks().find((t) => t.id === 't-bread')?.author).toBe('Ramon');
+    expect(list.getTasks().find((t) => t.id === 't-butter')?.author).toBe('Ramon');
+
+    // Delete + restore preserves creator metadata
+    const snap = list.deleteTaskWithSnapshot('t-bread')!;
+    expect(snap.tasks[0].author).toBe('Ramon');
+    expect(snap.tasks[0].deviceId).toBe('dev-a');
+    expect(list.restoreDeleted(snap)).toBe(1);
+    const restored = list.getTasks().find((t) => t.id === 't-bread')!;
+    expect(restored.author).toBe('Ramon');
+    expect(restored.deviceId).toBe('dev-a');
+  });
 });

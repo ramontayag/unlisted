@@ -449,28 +449,47 @@ export function useUnlistedApp() {
     sessionRef.current?.listDoc.setTitle(nextTitle);
   }, []);
 
-  const addTask = useCallback((taskTitle: string, sectionId?: string | null) => {
-    const trimmed = taskTitle.trim();
-    if (!trimmed) return;
-    const prefixed = parseInlineSectionPrefix(trimmed);
-    if (prefixed) {
-      sessionRef.current?.listDoc.addTasks([
-        { title: prefixed.title, sectionTitle: prefixed.sectionTitle },
-      ]);
-      return;
+  const resolveAuthorIdentity = useCallback(() => {
+    const effectiveName =
+      displayNameRef.current.trim() || deriveHandleFromId(deviceIdRef.current);
+    if (displayNameRef.current.trim().length === 0) {
+      setDisplayNameState(effectiveName);
+      displayNameRef.current = effectiveName;
+      saveDisplayName(effectiveName);
     }
-    sessionRef.current?.listDoc.addTask(trimmed, undefined, {
-      sectionId: sectionId ?? null,
-    });
+    return { author: effectiveName, deviceId: deviceIdRef.current };
   }, []);
+
+  const addTask = useCallback(
+    (taskTitle: string, sectionId?: string | null) => {
+      const trimmed = taskTitle.trim();
+      if (!trimmed) return;
+      const identity = resolveAuthorIdentity();
+      const prefixed = parseInlineSectionPrefix(trimmed);
+      if (prefixed) {
+        sessionRef.current?.listDoc.addTasks(
+          [{ title: prefixed.title, sectionTitle: prefixed.sectionTitle }],
+          identity,
+        );
+        return;
+      }
+      sessionRef.current?.listDoc.addTask(trimmed, undefined, {
+        sectionId: sectionId ?? null,
+        ...identity,
+      });
+    },
+    [resolveAuthorIdentity],
+  );
 
   const addTasks = useCallback(
     (items: ReadonlyArray<ParsedTaskInput>, defaultSectionId?: string | null) => {
+      const identity = resolveAuthorIdentity();
       sessionRef.current?.listDoc.addTasks(items, {
         defaultSectionId: defaultSectionId ?? null,
+        ...identity,
       });
     },
-    [],
+    [resolveAuthorIdentity],
   );
 
   const addSection = useCallback((sectionTitle: string): SectionItem | null => {
@@ -576,19 +595,13 @@ export function useUnlistedApp() {
     setUndoStack([]);
   }, []);
 
-  const addComment = useCallback((taskId: string, body: string) => {
-    const effectiveName =
-      displayNameRef.current.trim() || deriveHandleFromId(deviceIdRef.current);
-    if (displayNameRef.current.trim().length === 0) {
-      setDisplayNameState(effectiveName);
-      displayNameRef.current = effectiveName;
-      saveDisplayName(effectiveName);
-    }
-    sessionRef.current?.listDoc.addComment(taskId, body, {
-      author: effectiveName,
-      deviceId: deviceIdRef.current,
-    });
-  }, []);
+  const addComment = useCallback(
+    (taskId: string, body: string) => {
+      const identity = resolveAuthorIdentity();
+      sessionRef.current?.listDoc.addComment(taskId, body, identity);
+    },
+    [resolveAuthorIdentity],
+  );
 
   const deleteComment = useCallback((commentId: string) => {
     const session = sessionRef.current;

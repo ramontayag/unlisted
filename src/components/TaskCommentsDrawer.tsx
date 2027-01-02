@@ -72,12 +72,29 @@ export function TaskCommentsDrawer({
     setBody('');
   };
 
+  const isOwnTask = Boolean(task?.deviceId) && task?.deviceId === deviceId;
+  const trimmedLiveDisplayName = displayName.trim();
+  const taskAuthorLabel = task
+    ? (isOwnTask && trimmedLiveDisplayName) ||
+      task.author ||
+      (isOwnTask ? defaultDisplayName : '')
+    : '';
+
   return (
     <Drawer open={open && task !== null} title="Comments" onClose={handleClose}>
       {task && (
         <>
           <div className="panel-section">
-            <p className="comment-task-context">{task.title}</p>
+            <div className="comment-task-header">
+              <p className="comment-task-context">{task.title}</p>
+              {taskAuthorLabel && (
+                <p className="comment-task-creator">
+                  {`Added by ${taskAuthorLabel}${isOwnTask ? ' (you)' : ''}${
+                    task.createdAt > 0 ? ` · ${formatCommentTime(task.createdAt)}` : ''
+                  }`}
+                </p>
+              )}
+            </div>
             <label htmlFor="comment-author-input" className="section-label">
               Your name
             </label>

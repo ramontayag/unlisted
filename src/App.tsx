@@ -299,6 +299,8 @@ export function App() {
                   sections={app.sections}
                   tasks={app.tasks}
                   comments={app.comments}
+                  displayName={app.displayName}
+                  deviceId={app.deviceId}
                   selectedView={selectedView}
                   collapsedSectionIds={collapsedSectionIds}
                   scrollContainerRef={mainRef}

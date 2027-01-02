@@ -6,6 +6,8 @@ export interface TaskRowProps {
   task: TaskItem;
   commentCount: number;
   sections: SectionItem[];
+  displayName?: string;
+  deviceId?: string;
   canDrag?: boolean;
   isDragging?: boolean;
   dropIndicator?: 'before' | 'after' | null;
@@ -22,6 +24,8 @@ export function TaskRow({
   task,
   commentCount,
   sections,
+  displayName,
+  deviceId,
   canDrag = false,
   isDragging = false,
   dropIndicator = null,
@@ -94,6 +98,9 @@ export function TaskRow({
   };
 
   const useSectionDropdown = sections.length > SECTION_DROPDOWN_THRESHOLD;
+  const isOwnTask = Boolean(task.deviceId && deviceId) && task.deviceId === deviceId;
+  const creatorLabel =
+    (isOwnTask && displayName?.trim()) || task.author || '';
 
   const rowClassName = [
     'task-row',
@@ -279,6 +286,12 @@ export function TaskRow({
               Delete
             </button>
           </div>
+          {creatorLabel && (
+            <p className="task-edit-creator">
+              Added by {creatorLabel}
+              {isOwnTask ? ' (you)' : ''}
+            </p>
+          )}
         </div>
       ) : (
         <button
