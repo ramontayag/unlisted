@@ -47,9 +47,13 @@ export function TaskRow({
 
   useEffect(() => {
     if (editing) {
-      inputRef.current?.focus();
-      inputRef.current?.select();
-      inputRef.current?.scrollIntoView?.({ block: 'nearest' });
+      const input = inputRef.current;
+      if (input) {
+        input.focus();
+        const end = input.value.length;
+        input.setSelectionRange?.(end, end);
+        input.scrollIntoView?.({ block: 'nearest' });
+      }
     }
   }, [editing]);
 

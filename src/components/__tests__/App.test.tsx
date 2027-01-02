@@ -93,7 +93,10 @@ describe('Unlisted App UI', () => {
 
     // Inline rename
     fireEvent.click(screen.getByText('Oat milk'));
-    const editInput = await screen.findByLabelText('Edit "Oat milk"');
+    const editInput = (await screen.findByLabelText('Edit "Oat milk"')) as HTMLInputElement;
+    expect(document.activeElement).toBe(editInput);
+    expect(editInput.selectionStart).toBe('Oat milk'.length);
+    expect(editInput.selectionEnd).toBe('Oat milk'.length);
     fireEvent.change(editInput, { target: { value: 'Barista oat milk' } });
     fireEvent.keyDown(editInput, { key: 'Enter' });
     expect(await screen.findByText('Barista oat milk')).toBeTruthy();
